@@ -155,9 +155,12 @@ else:
 # commit get the same bytes. `config()` returns these values and ignores any
 # environment variable or command-line flag with the same name.
 
-# Window for raw data pulls. Starts well before the paper's samples so that
-# lagged characteristics (e.g., 12-month momentum, lagged Compustat
-# fundamentals) are available at the first portfolio formation date.
+# Window for raw WRDS pulls (CRSP and Compustat). Starts well before the
+# paper's samples so that lagged characteristics (e.g., 12-month momentum,
+# lagged Compustat fundamentals) are available at the first portfolio
+# formation date. Data from other sources has its own window: the Fama-French
+# 25 portfolios come from Ken French's library and start at
+# PAPER_FF25_START (1926), independent of START_DATE.
 START_DATE = datetime(1960, 1, 1)
 # Most recent full year assumed available on WRDS for the update.
 END_DATE = datetime(2025, 12, 31)
