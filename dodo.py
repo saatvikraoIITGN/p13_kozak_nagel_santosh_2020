@@ -111,13 +111,9 @@ def task_pull():
     }
 
 
-notebook_tasks = {
-    "01_example_notebook_interactive.ipynb.py": {
-        "path": "./src/01_example_notebook_interactive.ipynb.py",
-        "file_dep": [],
-        "targets": [],
-    },
-}
+## Notebooks registered here are executed and exported to OUTPUT_DIR.
+## Format: "name.ipynb.py": {"path": ..., "file_dep": [...], "targets": [...]}
+notebook_tasks = {}
 
 
 # fmt: off
@@ -170,13 +166,42 @@ def task_build_chartbook_site():
 
     return {
         "actions": [
-            "chartbook build -f",
+            "chartbook docs generate -f",
         ],  # Use docs as build destination
         "targets": sphinx_targets,
         "file_dep": file_dep,
         "task_dep": [
             "run_notebooks",
         ],
+        "clean": True,
+    }
+
+
+###############################################################
+## LaTeX report
+###############################################################
+
+
+def task_compile_latex_docs():
+    """Compile the project report to PDF."""
+    file_dep = [
+        "./reports/report.tex",
+        "./reports/bibliography.bib",
+        "./reports/my_article_header.sty",
+        "./reports/my_common_header.sty",
+        # Add generated tables/figures from OUTPUT_DIR here so doit builds
+        # them before the report. The report typesets a placeholder for any
+        # missing input instead of failing.
+    ]
+    targets = ["./reports/report.pdf"]
+
+    return {
+        "actions": [
+            "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",
+            "latexmk -xelatex -halt-on-error -c -cd ./reports/report.tex",
+        ],
+        "targets": targets,
+        "file_dep": file_dep,
         "clean": True,
     }
 

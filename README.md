@@ -9,6 +9,10 @@ Replication of Shrinking the Cross-Section
 
 The quickest way to run code in this repo is to use the following steps.
 
+You must have TeX Live (or another LaTeX distribution providing `latexmk` and
+`xelatex`) installed and on your path to build the report. Installers:
+[Windows](https://tug.org/texlive/windows.html#install),
+[macOS](https://tug.org/mactex/mactex-download.html).
 
 First, create a virtual environment and activate it:
 ```bash
