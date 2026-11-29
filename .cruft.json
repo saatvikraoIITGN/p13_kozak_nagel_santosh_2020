@@ -11,7 +11,7 @@
       "author_email": "saatvik.rao@alumni.iitgn.ac.in",
       "python_version": "3.12",
       "environment_manager": "pip",
-      "include_latex_reports": false,
+      "include_latex_reports": true,
       "include_jupyter_notebooks": true,
       "include_r_scripts": false,
       "include_stata_scripts": false,

@@ -249,3 +249,14 @@ src/z_scratch_project_template.ipynb
 *Thumbs.db
 
 src/z_scratch_pipeline_template.ipynb
+
+# LaTeX build intermediates (latexmk -c removes them, but a failed build leaves them)
+/reports/*.aux
+/reports/*.bbl
+/reports/*.blg
+/reports/*.fdb_latexmk
+/reports/*.fls
+/reports/*.log
+/reports/*.out
+/reports/*.xdv
+/reports/*.synctex.gz

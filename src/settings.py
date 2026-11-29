@@ -147,9 +147,45 @@ if "STATA_EXE" in cli_vars:
 else:
     defaults["STATA_EXE"] = get_stata_exe()
 
-## Dates
-defaults["START_DATE"] = datetime.strptime("1913-01-01", "%Y-%m-%d")
-defaults["END_DATE"] = datetime.strptime("2024-12-31", "%Y-%m-%d")
+########################################################
+## Analysis constants (committed; never read from .env or the CLI)
+########################################################
+# These define the data that the analysis is built on. They live in the
+# repository so that two people with different .env files building the same
+# commit get the same bytes. `config()` returns these values and ignores any
+# environment variable or command-line flag with the same name.
+
+# Window for raw WRDS pulls (CRSP and Compustat). Starts well before the
+# paper's samples so that lagged characteristics (e.g., 12-month momentum,
+# lagged Compustat fundamentals) are available at the first portfolio
+# formation date. Data from other sources has its own window: the Fama-French
+# 25 portfolios come from Ken French's library and start at
+# PAPER_FF25_START (1926), independent of START_DATE.
+START_DATE = datetime(1960, 1, 1)
+# Most recent full year assumed available on WRDS for the update.
+END_DATE = datetime(2025, 12, 31)
+
+# Sample boundaries from Kozak, Nagel, and Santosh (2020).
+PAPER_ANOMALY_START = datetime(1973, 11, 1)  # 50 anomaly portfolios
+PAPER_WFR_START = datetime(1964, 9, 1)  # WRDS financial ratio portfolios
+PAPER_ANOMALY_INTERACTIONS_START = datetime(1974, 2, 1)  # Table 3a
+PAPER_WFR_INTERACTIONS_START = datetime(1968, 9, 1)  # Table 3b
+PAPER_FF25_START = datetime(1926, 7, 1)  # Fama-French 25 warm-up
+PAPER_END = datetime(2017, 12, 31)
+# Section 5 / Table 4: estimation through end of 2004, withheld 2005-2017.
+PAPER_TRAIN_END = datetime(2004, 12, 31)
+
+LOCKED_CONSTANTS = {
+    "START_DATE": START_DATE,
+    "END_DATE": END_DATE,
+    "PAPER_ANOMALY_START": PAPER_ANOMALY_START,
+    "PAPER_WFR_START": PAPER_WFR_START,
+    "PAPER_ANOMALY_INTERACTIONS_START": PAPER_ANOMALY_INTERACTIONS_START,
+    "PAPER_WFR_INTERACTIONS_START": PAPER_WFR_INTERACTIONS_START,
+    "PAPER_FF25_START": PAPER_FF25_START,
+    "PAPER_END": PAPER_END,
+    "PAPER_TRAIN_END": PAPER_TRAIN_END,
+}
 
 
 ## File paths
@@ -193,12 +229,18 @@ def config(
 ):
     """Config defines a variable that can be used in the project. The definition of variables follows
     an order of precedence:
+    0. Locked analysis constants (LOCKED_CONSTANTS) always win and cannot
+       be overridden
     1. Command line arguments
     2. Environment variables
     3. Settings.py file
     4. Defaults defined in-line in the local file
     5. Error
     """
+
+    # 0. Locked analysis constants: committed in this file, never overridable
+    if var_name in LOCKED_CONSTANTS:
+        return LOCKED_CONSTANTS[var_name]
 
     # 1. Command line arguments (highest priority)
     if var_name in cli_vars and cli_vars[var_name] is not None:
