@@ -33,6 +33,12 @@ import wrds
 from pandas.tseries.offsets import MonthEnd
 
 from settings import config
+from wrds_outputs import (
+    COMPUSTAT_FILE,
+    CRSP_COMP_LINK_TABLE_FILE,
+    CRSP_STOCK_CIZ_FILE,
+    FF_FACTORS_FILE,
+)
 
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
 DATA_DIR = Path(config("DATA_DIR"))
@@ -253,13 +259,13 @@ def _demo():
 
 if __name__ == "__main__":
     comp = pull_compustat(wrds_username=WRDS_USERNAME)
-    comp.to_parquet(DATA_DIR / "Compustat.parquet")
+    comp.to_parquet(DATA_DIR / COMPUSTAT_FILE)
 
     crsp = pull_CRSP_stock_ciz(wrds_username=WRDS_USERNAME)
-    crsp.to_parquet(DATA_DIR / "CRSP_stock_ciz.parquet")
+    crsp.to_parquet(DATA_DIR / CRSP_STOCK_CIZ_FILE)
 
     ccm = pull_CRSP_Comp_Link_Table(wrds_username=WRDS_USERNAME)
-    ccm.to_parquet(DATA_DIR / "CRSP_Comp_Link_Table.parquet")
+    ccm.to_parquet(DATA_DIR / CRSP_COMP_LINK_TABLE_FILE)
 
     ff = pull_Fama_French_factors(wrds_username=WRDS_USERNAME)
-    ff.to_parquet(DATA_DIR / "FF_FACTORS.parquet")
+    ff.to_parquet(DATA_DIR / FF_FACTORS_FILE)
