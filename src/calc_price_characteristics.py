@@ -51,14 +51,14 @@ def cumulative_return(ret, first_lag, last_lag, min_obs=None):
 
     ``first_lag`` is the most recent month and ``last_lag`` the oldest, in the
     documentation's indexing. All months must be present unless ``min_obs`` is
-    given as a minimum number of observed months.
+    given as a minimum number of observed months. Computed as a rolling sum of
+    log returns, which needs memory for one copy of the panel rather than one
+    per month in the window.
     """
-    shifts = range(first_lag - 1, last_lag)  # ret.shift(l - 1) is r_{t-l}
-    logs = pd.concat([np.log1p(ret.shift(k)) for k in shifts], keys=list(shifts))
-    total = logs.groupby(level=1).sum(min_count=1)
-    n_obs = logs.groupby(level=1).count()
-    needed = len(shifts) if min_obs is None else min_obs
-    return np.expm1(total).where(n_obs >= needed)
+    window = last_lag - first_lag + 1
+    needed = window if min_obs is None else min_obs
+    logs = np.log1p(ret).shift(first_lag - 1)  # r_{t-l} is ret.shift(l - 1)
+    return np.expm1(logs.rolling(window, min_periods=needed).sum())
 
 
 def strev(ret):
@@ -92,9 +92,13 @@ def season(ret):
     The month being predicted is ``t``; the same calendar month in prior years
     is ``t-12, t-24, ..., t-60``. At least one year of data is required.
     """
-    lags = [ret.shift(12 * k - 1) for k in range(1, 6)]
-    stacked = pd.concat(lags, keys=range(1, 6))
-    return stacked.groupby(level=1).mean()
+    total = None
+    count = None
+    for k in range(1, 6):
+        lagged = ret.shift(12 * k - 1)
+        total = lagged.fillna(0.0) if total is None else total + lagged.fillna(0.0)
+        count = lagged.notna().astype(float) if count is None else count + lagged.notna()
+    return (total / count).where(count > 0)
 
 
 def size(me):
@@ -121,8 +125,8 @@ def ciss(ret, me):
     """Composite issuance: log(ME_{t-13}/ME_{t-60}) - sum of log returns r_{t-60}..r_{t-13}."""
     me_recent = me.shift(12)  # ME_{t-13} is the month m - 12
     me_old = me.shift(59)  # ME_{t-60} is the month m - 59
-    log_returns = pd.concat([np.log1p(ret.shift(k)) for k in range(12, 60)], keys=range(12, 60))
-    summed = log_returns.groupby(level=1).sum(min_count=48)
+    # sum of log returns over months m-12 .. m-59: a 48-month rolling sum of the series shifted by 12
+    summed = np.log1p(ret).shift(12).rolling(48, min_periods=48).sum()
     return np.log(me_recent / me_old) - summed
 
 
