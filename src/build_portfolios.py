@@ -134,16 +134,39 @@ def buy_and_hold_returns(weights, daily_returns):
 # --------------------------------------------------------------------------
 # Whole-sample construction
 # --------------------------------------------------------------------------
+def long_returns_window_provider(long_returns):
+    """Window function over a long daily return table, pivoting one month at a time.
+
+    ``long_returns`` has columns ``date``, ``permno``, ``ret`` and must be
+    sorted by ``date``. The returned function maps ``(start, end)`` (start
+    exclusive, end inclusive) to a dates x permnos frame, so the full
+    dates x permnos matrix (gigabytes for a 45-year daily sample) is never built.
+    """
+    dates = long_returns["date"].to_numpy()
+
+    def window(start, end):
+        lo = np.searchsorted(dates, np.datetime64(start), side="right")
+        hi = np.searchsorted(dates, np.datetime64(end), side="right")
+        chunk = long_returns.iloc[lo:hi]
+        return chunk.pivot(index="date", columns="permno", values="ret")
+
+    return window
+
+
 def build_portfolio_returns(characteristics, market_cap, daily_returns, interactions=False):
     """Daily returns of characteristic-managed portfolios over many months.
 
     ``characteristics``: frame indexed by (formation_date, permno), one column
     per anomaly (values known at formation). ``market_cap``: Series with the
-    same index. ``daily_returns``: dates x permnos frame of simple returns.
+    same index. ``daily_returns``: either a dates x permnos frame of simple
+    returns, or a window function ``(start, end) -> frame`` such as the one from
+    :func:`long_returns_window_provider`.
 
-    Each formation date's weights apply to the trading days after it and up to
-    and including the next formation date. Returns a dates x portfolios frame
-    (portfolio columns are ``r_<anomaly>`` plus interaction columns if asked).
+    Each formation date's weights apply to the trading days after it, up to and
+    including the next formation date. After the final formation date the
+    window is the following calendar month (window function) or the rest of
+    the data (frame). Returns a dates x portfolios frame; columns are
+    ``r_<anomaly>`` plus interaction columns if ``interactions`` is True.
     """
     formation_dates = sorted(characteristics.index.get_level_values(0).unique())
     pieces = []
@@ -156,9 +179,19 @@ def build_portfolio_returns(characteristics, market_cap, daily_returns, interact
         if interactions:
             base = weights.rename(columns=lambda c: c[len("r_") :])
             weights = pd.concat([weights, interaction_weights(base)], axis=1)
-        end = formation_dates[i + 1] if i + 1 < len(formation_dates) else daily_returns.index.max()
-        window = daily_returns.loc[(daily_returns.index > date) & (daily_returns.index <= end)]
+        if i + 1 < len(formation_dates):
+            end = formation_dates[i + 1]
+        elif callable(daily_returns):
+            end = date + pd.offsets.MonthEnd(1)
+        else:
+            end = daily_returns.index.max()
+        if callable(daily_returns):
+            window = daily_returns(date, end)
+        else:
+            window = daily_returns.loc[(daily_returns.index > date) & (daily_returns.index <= end)]
         if window.empty:
             continue
         pieces.append(buy_and_hold_returns(weights, window))
-    return pd.concat(pieces)
+    result = pd.concat(pieces)
+    result.index.name = "date"  # the returns-table convention
+    return result

@@ -112,7 +112,10 @@ def test_end_to_end_matches_a_manual_computation_for_the_first_month():
     window = daily.loc[(daily.index > first) & (daily.index <= pd.Timestamp("2000-02-29"))]
     w = bp.characteristic_weights(chars.loc[first])
     manual = bp.buy_and_hold_returns(w.rename(columns=lambda c: f"r_{c}"), window)
-    pd.testing.assert_frame_equal(out.loc[window.index], manual)
+    assert out.index.name == "date"  # the returns-table convention
+    pd.testing.assert_frame_equal(
+        out.loc[window.index].rename_axis("date"), manual.rename_axis("date")
+    )
     assert out.index.min() == window.index.min()
     assert out.index.is_monotonic_increasing and not out.index.has_duplicates
 
@@ -133,3 +136,22 @@ def test_size_filter_excludes_tiny_stocks_from_the_portfolios():
         chars[~tiny], cap[~tiny], daily.drop(columns=8)
     )
     pd.testing.assert_frame_equal(with_filter, only_seven)
+
+
+def test_window_provider_gives_the_same_result_as_the_wide_frame():
+    chars, cap, daily = make_panel()
+    long = (
+        daily.stack().rename("ret").rename_axis(["date", "permno"]).reset_index().sort_values("date")
+    )
+    window = bp.long_returns_window_provider(long)
+    via_window = bp.build_portfolio_returns(chars, cap, window)
+    via_frame = bp.build_portfolio_returns(chars, cap, daily)
+    pd.testing.assert_frame_equal(via_window, via_frame, check_freq=False)
+
+
+def test_window_provider_slices_start_exclusive_end_inclusive():
+    days = pd.bdate_range("2000-01-03", periods=6)
+    long = pd.DataFrame({"date": np.repeat(days, 2), "permno": [1, 2] * 6, "ret": 0.01})
+    window = bp.long_returns_window_provider(long)
+    out = window(days[1], days[3])
+    assert list(out.index) == list(days[2:4])
