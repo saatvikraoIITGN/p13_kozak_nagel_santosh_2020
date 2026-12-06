@@ -25,6 +25,12 @@ class ExtensionSpec:
 
     Attributes
     ----------
+    fixed_quantity
+        What the fixed arm holds constant: "kappa" (root expected max squared
+        Sharpe ratio) or "gamma" (gamma = tau / (kappa^2 T) moves with tr(Sigma),
+        so the two differ when volatility spikes).
+    robustness_fixed_quantity
+        The other quantity, reported as a robustness arm.
     baseline_train_end
         Last date of the sample used to pick the fixed kappa.
     reestimation_months
@@ -43,6 +49,8 @@ class ExtensionSpec:
         How one approach is declared better than the other.
     """
 
+    fixed_quantity: str
+    robustness_fixed_quantity: str
     baseline_train_end: datetime
     reestimation_months: int
     window_type: str
@@ -55,15 +63,17 @@ class ExtensionSpec:
 
 
 EXTENSION = ExtensionSpec(
+    fixed_quantity="kappa",
+    robustness_fixed_quantity="gamma",
     baseline_train_end=datetime(2014, 12, 31),
     reestimation_months=1,
     window_type="expanding",
     rolling_window_months=None,
-    covid_start=datetime(2020, 2, 1),
-    covid_end=datetime(2020, 12, 31),
+    covid_start=datetime(2020, 1, 1),
+    covid_end=datetime(2021, 12, 31),
     comparison_windows={
         "pre_covid": (datetime(2015, 1, 1), datetime(2019, 12, 31)),
-        "post_covid": (datetime(2021, 1, 1), datetime(2025, 12, 31)),
+        "post_covid": (datetime(2022, 1, 1), datetime(2025, 12, 31)),
     },
     metrics=("oos_r2", "oos_sharpe"),
     win_rule=(

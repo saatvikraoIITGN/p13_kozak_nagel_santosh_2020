@@ -17,6 +17,12 @@ def test_validation_tolerances_are_sensible():
     assert VALIDATION.march_2020_min_trading_days == 22
     assert VALIDATION.net_weight_abs < 1e-6
     assert 0 < VALIDATION.filter_removed_share_max_jump < 1
+    assert 0 < VALIDATION.posted_portfolio_corr_min <= 1
+    assert (
+        VALIDATION.posted_portfolio_corr_min
+        <= VALIDATION.posted_portfolio_median_corr_min
+        <= 1
+    )
     assert VALIDATION.min_eligible_stocks > 0
 
 
@@ -28,6 +34,11 @@ def test_extension_has_no_lookahead():
     for start, end in EXTENSION.comparison_windows.values():
         assert start > EXTENSION.baseline_train_end
         assert start < end
+
+
+def test_comparison_windows_do_not_overlap_covid():
+    for start, end in EXTENSION.comparison_windows.values():
+        assert end < EXTENSION.covid_start or start > EXTENSION.covid_end
 
 
 def test_extension_window_inside_data_range():
@@ -43,3 +54,7 @@ def test_extension_window_type_is_consistent():
     else:
         assert EXTENSION.rolling_window_months is None
     assert EXTENSION.reestimation_months > 0
+    assert {EXTENSION.fixed_quantity, EXTENSION.robustness_fixed_quantity} == {
+        "kappa",
+        "gamma",
+    }

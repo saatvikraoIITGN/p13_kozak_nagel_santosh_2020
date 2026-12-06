@@ -13,6 +13,8 @@ Checks (agreed with the instructor, see README "Data validation"):
 2. No missing trading days, especially in March 2020.
 3. Long-short anomaly portfolio weights net to zero.
 4. The paper's market-cap filter removes a stable share of stocks each month.
+5. Our portfolio returns vs the authors' posted portfolios (SCS repo) over
+   their common sample.
 """
 
 from dataclasses import dataclass
@@ -40,6 +42,11 @@ class ValidationTolerances:
     filter_removed_share_max_jump
         Max month-over-month change in the share of stocks removed by the
         market-cap filter. Larger jumps flag a data break, not economics.
+    posted_portfolio_corr_min
+        Min per-portfolio correlation between our anomaly portfolio returns
+        and the authors' posted return for the same anomaly.
+    posted_portfolio_median_corr_min
+        Min median of those correlations across the 50 anomalies.
     min_eligible_stocks
         Min number of eligible stocks in any month of the paper's samples.
     """
@@ -50,6 +57,8 @@ class ValidationTolerances:
     march_2020_min_trading_days: int
     net_weight_abs: float
     filter_removed_share_max_jump: float
+    posted_portfolio_corr_min: float
+    posted_portfolio_median_corr_min: float
     min_eligible_stocks: int
 
 
@@ -67,6 +76,11 @@ VALIDATION = ValidationTolerances(
     # A 5 percentage point jump in the removed share in one month is far
     # larger than ordinary variation in the cross-section of market caps.
     filter_removed_share_max_jump=0.05,
+    # Appendix D leaves room for interpretation and data vintages differ, so
+    # an individual anomaly must still be clearly the same signal (0.80) and
+    # the typical anomaly nearly identical (0.95).
+    posted_portfolio_corr_min=0.80,
+    posted_portfolio_median_corr_min=0.95,
     # Enough stocks that each of 50 anomaly sorts has non-trivial bins.
     min_eligible_stocks=500,
 )
