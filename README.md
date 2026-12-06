@@ -24,6 +24,14 @@ Then install the dependencies:
 pip install -r requirements.txt
 ```
 
+The full data pipeline pulls CRSP and Compustat data from WRDS. Each person
+running those pulls needs their own WRDS account and access; do not share or
+commit passwords, tokens, or other credentials. Copy `.env.example` to `.env`
+and replace the example `WRDS_USERNAME` with your own username. The WRDS
+connection may prompt for your password if you have not configured local
+credentials. `.env` is ignored by Git. A clean clone can run the non-WRDS tests
+without credentials, but running the WRDS data-pull tasks requires WRDS access.
+
 To estimate Table 1(a) on the authors' daily anomaly portfolios, place
 [`managed_portfolios_anom_d_50.csv`](https://raw.githubusercontent.com/serhiykozak/SCS/master/Data/Instruments/managed_portfolios_anom_d_50.csv)
 in the ignored `_data` directory, then run:
