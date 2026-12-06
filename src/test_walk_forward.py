@@ -107,3 +107,35 @@ def test_bad_inputs_are_rejected():
         wf.block_starts(table.index, "2030-01-01", 1)
     with pytest.raises(ValueError, match="Unknown window"):
         wf.walk_forward(table, dataclasses.replace(SPEC, window_type="weird"))
+
+
+def test_baseline_fit_equals_the_validated_estimator():
+    import scs_estimator as se
+    table = world()
+    names = [c for c in table.columns if c.startswith("r_")]
+    train = table.loc[: SPEC.baseline_train_end]
+    returns, market = train[names].to_numpy(), train["rme"].to_numpy()
+    b, _, kappa, gamma = wf._fit(returns, market, ("cv",), 252)
+    estimate = se.estimate_l2(returns, market, names)
+    assert kappa == estimate.kappa and gamma == pytest.approx(estimate.penalty)
+    reference = estimate.coefficients.set_index("portfolio")["coefficient"].reindex(names).to_numpy()
+    assert np.allclose(b, reference)
+
+
+def test_fixed_gamma_rule_reports_the_implied_kappa():
+    table = world()
+    names = [c for c in table.columns if c.startswith("r_")]
+    returns, market = table[names].to_numpy(), table["rme"].to_numpy()
+    _, _, kappa, gamma = wf._fit(returns, market, ("cv",), 252)
+    _, _, implied, same_gamma = wf._fit(returns, market, ("gamma", gamma), 252)
+    assert same_gamma == gamma and implied == pytest.approx(kappa)
+
+
+def test_empty_or_duplicate_arms_and_a_rolling_window_without_length_are_rejected():
+    table = world()
+    with pytest.raises(ValueError, match="non-empty"):
+        wf.walk_forward(table, SPEC, arms=())
+    with pytest.raises(ValueError, match="duplicates"):
+        wf.walk_forward(table, SPEC, arms=("rolling", "rolling"))
+    with pytest.raises(ValueError, match="rolling_window_months"):
+        wf.walk_forward(table, dataclasses.replace(SPEC, window_type="rolling", rolling_window_months=None))

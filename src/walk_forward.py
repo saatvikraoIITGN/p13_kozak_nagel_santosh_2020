@@ -114,9 +114,14 @@ def _fit(returns, market, penalty_rule, freq):
 
 def walk_forward(table, spec=EXTENSION, freq=se.FREQ_DAILY, arms=ARMS):
     """Run the walk-forward comparison on a returns table (see module docstring)."""
+    arms = tuple(arms)
     unknown = set(arms) - set(ARMS)
     if unknown:
         raise ValueError(f"Unknown arms: {sorted(unknown)}")
+    if not arms or len(set(arms)) != len(arms):
+        raise ValueError("Arms must be a non-empty list without duplicates.")
+    if spec.window_type == "rolling" and not spec.rolling_window_months:
+        raise ValueError("A rolling window needs rolling_window_months.")
     table = complete_cases(table, include_market=True).sort_index()
     names = portfolio_columns(table)
     index = table.index
