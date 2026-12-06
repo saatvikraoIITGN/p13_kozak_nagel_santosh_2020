@@ -157,8 +157,11 @@ def figure_checks(path: ShrinkagePath, tol: Tolerances = REFERENCE):
     first_four = path.pc_selection_order[:N_FIRST_SELECTED]
     paper_four = PC_SELECTION_ORDER_50_ANOMALIES
 
-    def row(name, paper, ours, rule, passed):
-        return {"statement": name, "paper": paper, "ours": ours, "rule": rule, "passed": bool(passed)}
+    def row(name, paper, ours, rule, passed, preregistered=True):
+        return {
+            "statement": name, "paper": paper, "ours": ours, "rule": rule,
+            "passed": bool(passed), "preregistered": bool(preregistered),
+        }
 
     return pd.DataFrame(
         [
@@ -171,17 +174,20 @@ def figure_checks(path: ShrinkagePath, tol: Tolerances = REFERENCE):
                 FIGURE_VALUES["fig4a_ps_level_shrinkage_max_oos_r2"], ps_max,
                 f"<= paper bound + {tol.oos_r2_abs}",
                 ps_max <= FIGURE_VALUES["fig4a_ps_level_shrinkage_max_oos_r2"] + tol.oos_r2_abs),
-            row("Level shrinkage falls well short of the L2 model (Fig. 4a)", np.nan,
-                ps_max / float(cv.oos_r2.max()), "ratio < 0.5", ps_max < 0.5 * cv.oos_r2.max()),
+            row("Level shrinkage falls well short of the L2 model (Fig. 4a) [supplementary]", np.nan,
+                ps_max / float(cv.oos_r2.max()), "ratio < 0.5", ps_max < 0.5 * cv.oos_r2.max(),
+                preregistered=False),
             row("Two-PC SDF share of maximal OOS R2 (Fig. 4b)", paper_two_pc, two_pc,
                 f"abs diff <= {tol.sparsity_share_abs}", abs(two_pc - paper_two_pc) <= tol.sparsity_share_abs),
             row("Ten-PC SDF is nearly maximal (Fig. 4b)", np.nan, ten_pc,
                 f"share >= {tol.near_max_share_min}", ten_pc >= tol.near_max_share_min),
             row("Ten raw factors reach less than a third of the maximum (Fig. 4b)", 1 / 3,
                 ten_raw, "share < 1/3", ten_raw < 1 / 3),
-            row("First four PCs selected are PC1, PC2, PC4, PC9 (as a set)",
+            row("First four PCs selected, in the paper's exact order (PC1, PC4, PC2, PC9)",
+                str(paper_four), str(first_four), "same order", first_four == paper_four),
+            row("First four PCs selected, same four PCs as a set [supplementary, not pre-set]",
                 str(sorted(paper_four)), str(sorted(first_four)), "same set",
-                set(first_four) == set(paper_four)),
+                set(first_four) == set(paper_four), preregistered=False),
         ]
     )
 
@@ -234,11 +240,16 @@ def table_1b_tex(rows, overlap):
 
 
 def figure_checks_tex(checks, note):
-    """LaTeX table of the figure-statement comparisons with a takeaway caption."""
+    """LaTeX table of the figure-statement comparisons with a takeaway caption.
+
+    The caption counts only the pre-registered criteria; supplementary rows are
+    shown but marked, and not counted.
+    """
+    pre = checks[checks["preregistered"]]
     caption = (
         f"Published statements about the shrinkage path versus our results on the authors' "
-        f"portfolios: {int(checks['passed'].sum())} of {len(checks)} hold under the pre-set "
-        f"tolerances. {note}"
+        f"portfolios: {int(pre['passed'].sum())} of {len(pre)} pre-set criteria hold. "
+        f"Rows marked with a dagger are supplementary (not fixed in advance) and are not counted. {note}"
     )
     lines = [
         "\\begin{table}[htbp]", "\\centering", "\\small", f"\\caption{{{_tex_caption(caption)}}}",
@@ -250,9 +261,24 @@ def figure_checks_tex(checks, note):
             f"{r['paper']:.3f}" if isinstance(r["paper"], (int, float)) else _tex(str(r["paper"]))
         )
         ours = f"{r['ours']:.3f}" if isinstance(r["ours"], (int, float, np.floating)) else _tex(str(r["ours"]))
-        lines.append(f"{_tex(r['statement'])} & {paper} & {ours} & {'Pass' if r['passed'] else 'Fail'} \\\\")
+        mark = "" if r["preregistered"] else "$^\\dagger$"
+        lines.append(
+            f"{_tex(r['statement'])}{mark} & {paper} & {ours} & {'Pass' if r['passed'] else 'Fail'} \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
     return "\n".join(lines)
+
+
+def level_shrinkage_note(path: ShrinkagePath):
+    """Say plainly how the level-shrinkage peak compares with the paper's 5% bound."""
+    peak = float(path.ps_oos_r2.max())
+    bound = FIGURE_VALUES["fig4a_ps_level_shrinkage_max_oos_r2"]
+    if peak <= bound:
+        return f"Level shrinkage peaks at {peak:.3f}, below the paper's {bound:.0%} bound."
+    return (
+        f"Level shrinkage peaks at {peak:.3f}, slightly ABOVE the paper's {bound:.0%} bound; "
+        f"it passes only through the {REFERENCE.oos_r2_abs} figure-reading tolerance."
+    )
 
 
 def _tex_caption(text):
@@ -305,11 +331,11 @@ def _plot_figures(path, output_dir):
                                   (path.pc_surface, "PCs", "tab:red")]:
         curve = sparsity_curve(surface)
         ax.plot(curve["n_factors"], curve["oos_r2"], color=color, label=label)
-        ax.plot(curve["n_factors"], curve["oos_r2_minus_1se"], ":", color=color)
+        ax.plot(curve["n_factors"], curve["oos_r2_minus_1se"], ":", color=color, label=f"{label}: OOS R$^2$ $-$ 1 s.e.")
     ax.set_xscale("log")
     ax.set_xlabel("Number of factors in the SDF")
     ax.set_ylabel("Maximum OOS cross-sectional $R^2$")
-    ax.legend()
+    ax.legend(loc="center right", fontsize=8)
     fig.tight_layout()
     fig.savefig(output_dir / "fig4b_sparsity.png", dpi=200)
     plt.close(fig)
@@ -335,7 +361,7 @@ def build_replication_outputs(table, output_dir=OUTPUT_DIR, tol: Tolerances = RE
     path = run_replication(table)
     rows, overlap = compare_table_1b(path.pcs, tol)
     checks = figure_checks(path, tol)
-    note = selection_order_note(path)
+    note = selection_order_note(path) + " " + level_shrinkage_note(path)
 
     rows.to_csv(output_dir / "table_1b_replication.csv", index=False)
     (output_dir / "table_1b_replication.tex").write_text(table_1b_tex(rows, overlap))
