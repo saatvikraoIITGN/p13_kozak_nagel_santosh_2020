@@ -23,7 +23,7 @@ Naming conventions
 ------------------
 - Anomaly portfolio: ``r_<anomaly>``, lower-case, using the authors' short
   names (``r_value``, ``r_mom12``, ``r_indrrevlv``).
-- Square (power) portfolio: ``r_<anomaly>_sq``.
+- Square (power) portfolio: ``r_<anomaly>_sq``; cube: ``r_<anomaly>_cu``.
 - Interaction portfolio: ``r_<a>_x_<b>`` with ``a`` and ``b`` in alphabetical
   order, so each pair has exactly one name.
 - Anomaly names contain only letters and digits (no underscores), which keeps
@@ -50,6 +50,7 @@ MKT_COLUMN = "mkt"
 RF_COLUMN = "rf"
 PORTFOLIO_PREFIX = "r_"
 SQUARE_SUFFIX = "_sq"
+CUBE_SUFFIX = "_cu"
 INTERACTION_SEPARATOR = "_x_"
 
 PORTFOLIO_SETS = ("anom50", "anom50inter", "wfr80", "wfr80inter")
@@ -88,6 +89,11 @@ def square_name(anomaly):
     return portfolio_name(anomaly) + SQUARE_SUFFIX
 
 
+def cube_name(anomaly):
+    """Column name for the cube of an anomaly characteristic's portfolio."""
+    return portfolio_name(anomaly) + CUBE_SUFFIX
+
+
 def interaction_name(anomaly_a, anomaly_b):
     """Column name for an interaction portfolio (names sorted alphabetically)."""
     if anomaly_a == anomaly_b:
@@ -101,7 +107,7 @@ def interaction_name(anomaly_a, anomaly_b):
 def parse_portfolio_name(column):
     """Split a portfolio column into ``(kind, anomalies)``.
 
-    ``kind`` is ``'anomaly'``, ``'square'`` or ``'interaction'``; ``anomalies``
+    ``kind`` is ``'anomaly'``, ``'square'``, ``'cube'`` or ``'interaction'``; ``anomalies``
     is a tuple of one or two anomaly names.
     """
     if not column.startswith(PORTFOLIO_PREFIX):
@@ -114,6 +120,8 @@ def parse_portfolio_name(column):
             raise ValueError(f"{column!r}: interaction names must be in alphabetical order.")
     elif body.endswith(SQUARE_SUFFIX):
         kind, anomalies = "square", (body[: -len(SQUARE_SUFFIX)],)
+    elif body.endswith(CUBE_SUFFIX):
+        kind, anomalies = "cube", (body[: -len(CUBE_SUFFIX)],)
     else:
         kind, anomalies = "anomaly", (body,)
     for anomaly in anomalies:
