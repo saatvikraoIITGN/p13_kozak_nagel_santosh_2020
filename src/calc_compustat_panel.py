@@ -40,9 +40,27 @@ def book_equity(frame):
     return be.where(be > 0)
 
 
+def to_float64(frame):
+    """Convert pandas nullable numeric columns (``Float64``, ``Int64``) to plain ``float64``.
+
+    The WRDS pull stores Compustat items as nullable types, where a comparison with
+    a missing value is itself missing (``NA > 0`` is ``NA``). Characteristic code is
+    written, and tested, for ordinary floats, where ``NaN > 0`` is simply False, so
+    the data is normalized here at the cleaning boundary. Keys and dates are untouched.
+    """
+    frame = frame.copy()
+    for column in frame.columns:
+        if isinstance(frame[column].dtype, (pd.Float64Dtype, pd.Int64Dtype, pd.Float32Dtype, pd.Int32Dtype)):
+            frame[column] = frame[column].to_numpy(dtype="float64", na_value=np.nan)
+    return frame
+
+
 def annual_panel(comp):
-    """One row per (gvkey, calendar year of datadate), with book equity added."""
-    comp = comp.sort_values(["gvkey", "datadate"]).copy()
+    """One row per (gvkey, calendar year of datadate), with book equity added.
+
+    Numeric columns are converted to plain ``float64`` (see :func:`to_float64`).
+    """
+    comp = to_float64(comp.sort_values(["gvkey", "datadate"]))
     comp["cal_year"] = comp["datadate"].dt.year
     comp = comp.drop_duplicates(["gvkey", "cal_year"], keep="last")
     comp["be"] = book_equity(comp)

@@ -125,3 +125,27 @@ def test_alignment_fails_loudly_on_duplicate_stock_years():
     me_dec = pd.Series([1.0], index=pd.MultiIndex.from_tuples([(11, 1999)], names=["permno", "cal_year"]))
     with pytest.raises(ValueError, match="number of rows"):
         cp.align_to_formation(index, duplicated, me_dec)
+
+
+def test_nullable_pandas_dtypes_are_normalized_so_missing_comparisons_are_false_not_missing():
+    comp = comp_rows()
+    nullable = comp.copy()
+    for column in ["at", "seq", "ceq", "pstk", "pstkrv", "pstkl", "txditc"]:
+        nullable[column] = nullable[column].astype("Float64")
+    nullable.loc[0, "at"] = pd.NA
+    out = cp.annual_panel(nullable)
+    assert all(str(out[c].dtype) == "float64" for c in ["at", "seq", "ceq", "pstk", "pstkrv", "pstkl", "txditc"])
+    # the property the characteristic code relies on: a comparison with a missing value is False
+    assert not bool((out["at"] > 0).isna().any())
+    assert (out["at"] > 0).tolist() == [False, True, True]  # 1999 assets are missing
+    # and the result equals the one from plain floats wherever data is present
+    plain = cp.annual_panel(comp)
+    pd.testing.assert_series_equal(out["be"].iloc[1:].reset_index(drop=True), plain["be"].iloc[1:].reset_index(drop=True))
+
+
+def test_to_float64_leaves_keys_and_dates_alone():
+    frame = pd.DataFrame({"gvkey": pd.array(["001"], dtype="string"), "x": pd.array([1], dtype="Int64"),
+                          "datadate": pd.to_datetime(["2000-12-31"])})
+    out = cp.to_float64(frame)
+    assert str(out["x"].dtype) == "float64" and str(out["gvkey"].dtype) == "string"
+    assert str(out["datadate"].dtype).startswith("datetime64")
