@@ -35,6 +35,12 @@ DATA_DIR = Path(config("DATA_DIR"))
 START_DATE = config("START_DATE")
 END_DATE = config("END_DATE")
 
+# The paper's daily samples start in November 1973 (settings.PAPER_ANOMALY_START)
+# and portfolios are formed from monthly characteristics, so the daily file is
+# only needed from one year earlier (a year of lag history). Starting here
+# instead of START_DATE (1960) cuts the download from about 3 GB to about 2 GB.
+DAILY_PULL_START = pd.Timestamp("1972-01-01")
+
 # Raw CIZ column -> name used downstream (same renames as the monthly pull).
 DAILY_COLUMN_RENAMES = {
     "dlycaldt": "date",
@@ -101,13 +107,17 @@ def pull_CRSP_daily_year(year, wrds_username=None, db=None):
 
 
 def pull_CRSP_daily(
-    start_date=START_DATE, end_date=END_DATE, data_dir=DATA_DIR, wrds_username=None
+    start_date=max(pd.Timestamp(START_DATE), DAILY_PULL_START),
+    end_date=END_DATE,
+    data_dir=DATA_DIR,
+    wrds_username=None,
 ):
     """Pull every missing year of the daily stock file and write the manifest.
 
     Existing year files are kept (the raw pull is expensive); only the most
-    recent year is re-pulled because it may still be incomplete. Returns the
-    list of years now on disk.
+    recent year is re-pulled because it may still be incomplete. A year for
+    which WRDS returns no rows (e.g. past the end of the CRSP subscription) is
+    skipped and left out of the manifest. Returns the years now on disk.
     """
     years = years_between(start_date, end_date)
     (Path(data_dir) / CRSP_DAILY_DIR_NAME).mkdir(parents=True, exist_ok=True)
@@ -118,16 +128,24 @@ def pull_CRSP_daily(
             if path.exists() and year != years[-1]:
                 continue
             print(f"Pulling CRSP daily {year}...", flush=True)
-            pull_CRSP_daily_year(year, db=db).to_parquet(path)
+            df = pull_CRSP_daily_year(year, db=db)
+            if df.empty:
+                print(f"  no rows for {year}; skipping.", flush=True)
+                path.unlink(missing_ok=True)
+                continue
+            df.to_parquet(path)
     finally:
         db.close()
+    years = [year for year in years if daily_year_path(year, data_dir).exists()]
     manifest = {"years": years, "start_date": str(start_date), "end_date": str(end_date)}
     (Path(data_dir) / CRSP_DAILY_MANIFEST_FILE).write_text(json.dumps(manifest))
     return years
 
 
 def pull_CRSP_daily_index(
-    start_date=START_DATE, end_date=END_DATE, wrds_username=None
+    start_date=max(pd.Timestamp(START_DATE), DAILY_PULL_START),
+    end_date=END_DATE,
+    wrds_username=None,
 ):
     """Pull the CRSP daily market index (vwretd, ewretd, ...) from crsp.dsi."""
     query = f"""
