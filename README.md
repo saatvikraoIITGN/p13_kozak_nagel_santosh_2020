@@ -46,6 +46,13 @@ tolerances. The estimator follows the authors' public SCS MATLAB
 implementation; this benchmark run does not replace the project's independent
 CRSP/Compustat portfolio build.
 
+Data pull tasks (`doit pull`): `crsp_stock` and `crsp_compustat` (monthly CRSP,
+Compustat, link table, Fama-French) and `crsp_daily` (daily CRSP stock file, one
+parquet per year, plus the daily market index) need WRDS. The `kozak` task
+downloads the authors' posted portfolios and Fama-French files from
+github.com/serhiykozak/SCS and needs no credentials. Everything lands in the
+gitignored `_data` folder.
+
 Finally, run the project tasks:
 ```bash
 doit
