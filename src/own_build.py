@@ -119,7 +119,7 @@ def build_returns_table(data_dir, years, first_formation="1973-10-31", window=No
     chars, cap = build_characteristics(data_dir, years, first_formation)
     window_fn = parquet_window_provider(set(years), daily_loader(data_dir))
     raw = bp.build_portfolio_returns(chars, cap, window_fn)
-    table = assemble_returns_table(raw, load_ff_daily(data_dir), window)
+    table = assemble_returns_table(raw, load_ff_daily(data_dir), window, drop_constant=True)
     if save:
         save_returns_table(table, returns_table_path("anom50", "own", "daily", data_dir=data_dir))
     return table

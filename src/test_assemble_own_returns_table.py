@@ -56,3 +56,11 @@ def test_a_portfolio_with_no_variation_in_the_window_is_rejected():
     portfolios["r_flat"] = 0.0
     with pytest.raises(ValueError, match="no variation"):
         assemble_returns_table(portfolios, ff, ("2000-01-03", "2001-12-31"))
+
+
+def test_drop_constant_removes_flat_portfolios_with_a_loud_warning():
+    portfolios, ff = world()
+    portfolios["r_flat"] = 0.0
+    with pytest.warns(UserWarning, match="r_flat"):
+        table = assemble_returns_table(portfolios, ff, ("2000-01-03", "2001-12-31"), drop_constant=True)
+    assert "r_flat" not in table.columns and {"r_a", "r_b"} <= set(table.columns)

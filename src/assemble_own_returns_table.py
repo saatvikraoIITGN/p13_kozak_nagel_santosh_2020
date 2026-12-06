@@ -13,6 +13,8 @@ series, so nothing after the window, including the COVID-19 period, enters the
 scaling; the returns table is therefore usable in out-of-sample tests.
 """
 
+import warnings
+
 import numpy as np
 import pandas as pd
 
@@ -32,17 +34,26 @@ def scale_factors(portfolios, market_excess, window):
     return market.std() / stds
 
 
-def assemble_returns_table(portfolios, ff_daily, window=None):
+def assemble_returns_table(portfolios, ff_daily, window=None, drop_constant=False):
     """Validated returns table from raw portfolio returns and daily Fama-French factors.
 
     ``portfolios`` is dates x ``r_<name>`` (raw engine output); ``ff_daily`` has
     ``mktrf`` and ``rf``. Only dates present in both are kept. ``window`` is the
-    (start, end) used for the scale factors (default: the paper's sample).
+    (start, end) used for the scale factors (default: the paper's sample). A portfolio with
+    no variation in that window cannot be scaled: by default this raises; with
+    ``drop_constant=True`` such portfolios are dropped and a warning lists them.
     """
     if window is None:
         window = (config("PAPER_ANOMALY_START"), config("PAPER_END"))
     dates = portfolios.index.intersection(ff_daily.index)
     portfolios, ff = portfolios.loc[dates], ff_daily.loc[dates]
+    if drop_constant:
+        start, end = (pd.Timestamp(w) for w in window)
+        stds = portfolios.loc[(portfolios.index >= start) & (portfolios.index <= end)].std()
+        flat = list(stds[(stds == 0) | stds.isna()].index)
+        if flat:
+            warnings.warn(f"Dropping portfolios with no variation in the scaling window: {flat}", stacklevel=2)
+            portfolios = portfolios.drop(columns=flat)
     factors = scale_factors(portfolios, ff["mktrf"], window)
     table = pd.DataFrame(index=dates)
     table[MARKET_COLUMN] = ff["mktrf"].astype("float64")

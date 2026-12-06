@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import own_build
 
@@ -103,9 +104,10 @@ def test_returns_table_is_built_validated_and_saved(tmp_path):
     pd.DataFrame(
         {"date": days, "mktrf": rng.normal(0.0003, 0.01, len(days)), "smb": 0.0, "hml": 0.0, "rf": 0.0001, "umd": 0.0}
     ).to_parquet(tmp_path / "FF_factors_daily.parquet")
-    table = own_build.build_returns_table(
-        tmp_path, years, first_formation="2001-12-31", window=("2002-01-01", "2002-12-31")
-    )
+    with pytest.warns(UserWarning, match="no variation"):  # 60-month characteristics need more history
+        table = own_build.build_returns_table(
+            tmp_path, years, first_formation="2001-12-31", window=("2002-01-01", "2002-12-31")
+        )
     from returns_table import load_returns_table, returns_table_path
 
     path = returns_table_path("anom50", "own", "daily", data_dir=tmp_path)
