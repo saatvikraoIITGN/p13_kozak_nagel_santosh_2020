@@ -11,3 +11,6 @@ CRSP_COMPUSTAT_OUTPUT_FILES = (
     CRSP_COMP_LINK_TABLE_FILE,
     FF_FACTORS_FILE,
 )
+
+# Daily Fama-French factors from WRDS (ff.factors_daily): market excess return, SMB, HML, RF, UMD.
+FF_DAILY_FILE = "FF_factors_daily.parquet"
