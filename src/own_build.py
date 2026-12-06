@@ -61,17 +61,40 @@ def compustat_characteristics(data_dir, panel, price_chars, chunk_months=60):
     return pd.concat(pieces)
 
 
-def build_characteristics(data_dir, years, first_formation="1973-10-31", compustat=True):
-    """Characteristics and market cap on (formation month, permno) for formation months in range."""
-    panel = cmp_.build_monthly_panel(years, daily_loader(data_dir))
-    price_chars, cap = pcc.price_characteristics(panel)
-    dates = price_chars.index.get_level_values("date")
-    keep = (dates >= pd.Timestamp(first_formation)) & (dates < pd.Timestamp(f"{max(years)}-12-31"))
-    price_chars, cap = price_chars[keep], cap[keep]
-    chars = price_chars
-    if compustat:
-        chars = price_chars.join(compustat_characteristics(data_dir, panel, price_chars))
-    return chars, cap
+def build_characteristics(
+    data_dir, years, first_formation="1973-10-31", compustat=True, chunk_years=8, warmup_years=6
+):
+    """Characteristics and market cap on (formation month, permno) for formation months in range.
+
+    Built in chunks of ``chunk_years`` formation years, each loading ``warmup_years`` earlier
+    years of data so that the 60-month characteristics and the December market equity used by the
+    accounting ratios see their full history. The result does not depend on the chunk size (tested);
+    chunking keeps the working set to a fraction of the full 45-year months x stocks grid.
+    """
+    first_formation = pd.Timestamp(first_formation)
+    last_year = max(years)
+    end_exclusive = pd.Timestamp(f"{last_year}-12-31")
+    loader = daily_loader(data_dir)
+    chars_parts, cap_parts = [], []
+    for start in range(first_formation.year, last_year + 1, chunk_years):
+        end = min(start + chunk_years - 1, last_year)
+        load_years = [y for y in years if start - warmup_years <= y <= end]
+        panel = cmp_.build_monthly_panel(load_years, loader)
+        price_chars, cap = pcc.price_characteristics(panel)
+        dates = price_chars.index.get_level_values("date")
+        keep = (
+            (dates >= max(first_formation, pd.Timestamp(f"{start}-01-01")))
+            & (dates <= pd.Timestamp(f"{end}-12-31"))
+            & (dates < end_exclusive)
+        )
+        price_chars, cap = price_chars[keep], cap[keep]
+        chars = price_chars
+        if compustat:
+            chars = price_chars.join(compustat_characteristics(data_dir, panel, price_chars))
+        chars_parts.append(chars)
+        cap_parts.append(cap)
+        del panel, price_chars, cap, chars
+    return pd.concat(chars_parts), pd.concat(cap_parts)
 
 
 def run(data_dir, years, posted_csv, first_formation="1973-10-31", compustat=True):

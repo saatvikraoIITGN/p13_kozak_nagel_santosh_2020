@@ -74,3 +74,22 @@ def test_chunked_compustat_characteristics_equal_the_unchunked_result(tmp_path):
     whole = own_build.compustat_characteristics(tmp_path, panel, price_chars, chunk_months=10_000)
     chunked = own_build.compustat_characteristics(tmp_path, panel, price_chars, chunk_months=5)
     pd.testing.assert_frame_equal(whole, chunked)
+
+
+def test_chunked_build_equals_the_unchunked_build_wherever_history_is_sufficient(tmp_path):
+    """The chunk size must not change the result (warm-up years supply the history)."""
+    write_world(tmp_path, years=(1998, 1999, 2000, 2001, 2002, 2003))
+    years = [1998, 1999, 2000, 2001, 2002, 2003]
+    whole, whole_cap = own_build.build_characteristics(tmp_path, years, "2000-12-31", chunk_years=100, warmup_years=6)
+    small, small_cap = own_build.build_characteristics(tmp_path, years, "2000-12-31", chunk_years=1, warmup_years=6)
+    assert whole.index.equals(small.index) and whole_cap.index.equals(small_cap.index)
+    pd.testing.assert_frame_equal(whole, small)
+    pd.testing.assert_series_equal(whole_cap, small_cap)
+
+
+def test_chunking_does_not_drop_or_duplicate_months(tmp_path):
+    write_world(tmp_path, years=(1999, 2000, 2001, 2002))
+    chars, _ = own_build.build_characteristics(tmp_path, [1999, 2000, 2001, 2002], "2000-12-31", chunk_years=1, warmup_years=2)
+    months = chars.index.get_level_values("date").unique()
+    assert not months.duplicated().any()
+    assert months.min() == pd.Timestamp("2000-12-31") and months.max() < pd.Timestamp("2002-12-31")
