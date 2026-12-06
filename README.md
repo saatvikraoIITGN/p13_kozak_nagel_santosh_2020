@@ -32,6 +32,20 @@ connection may prompt for your password if you have not configured local
 credentials. `.env` is ignored by Git. A clean clone can run the non-WRDS tests
 without credentials, but running the WRDS data-pull tasks requires WRDS access.
 
+To estimate Table 1(a) on the authors' daily anomaly portfolios, place
+[`managed_portfolios_anom_d_50.csv`](https://raw.githubusercontent.com/serhiykozak/SCS/master/Data/Instruments/managed_portfolios_anom_d_50.csv)
+in the ignored `_data` directory, then run:
+```bash
+python src/table_1a.py
+```
+The script reports the selected shrinkage parameter, the top factors, and a
+comparison with the published Table 1(a) values using the fixed `REFERENCE`
+tolerances. The estimator follows the authors' public SCS MATLAB
+[L2](https://github.com/serhiykozak/SCS/blob/master/SCS_L2est.m) and
+[cross-validation](https://github.com/serhiykozak/SCS/blob/master/cross_validate.m)
+implementation; this benchmark run does not replace the project's independent
+CRSP/Compustat portfolio build.
+
 Finally, run the project tasks:
 ```bash
 doit
