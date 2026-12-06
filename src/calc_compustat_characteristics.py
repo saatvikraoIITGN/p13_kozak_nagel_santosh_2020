@@ -16,14 +16,16 @@ Implemented here: value, prof, valprof (with the rank-sum helper), fscore,
 debtiss, repurch, accruals, growth, aturnover, gmargins, divp, ep, cfp, noa,
 inv, invcap, igrowth, sgrowth, lev, roaa, roea, sp, gltnoa, valmom, valmomprof.
 
-Known issues, documented rather than hidden:
+Missing-value rule (validated against the authors' posted portfolios): the indicator-type
+characteristics (``debtiss``, ``repurch``, ``fscore``) treat a missing input as "no", the
+natural result of a boolean comparison. Treating missing as "drop the stock" instead gave
+correlations of -0.87 (``debtiss``), 0.87 (``repurch``) and 0.59 (``fscore``); this rule gives
+0.96, 0.95 and 0.82. The authors' printed formula for ``debtiss`` (``1[DLTISS <= 0]``) is
+correct as written.
 
-- ``debtiss``: the documentation's formula reads ``1[DLTISS <= 0]`` but its
-  description says the variable is one when debt issuance is indicated. We
-  follow the description (issuance > 0); the comparison with the authors' posted
-  portfolio shows which direction is right.
-- ``fscore`` needs cash flow from operations (``oancf``), which Compustat does
-  not report before 1987, so it is missing for the early sample.
+Known gaps, documented rather than hidden: ``noa``, ``gltnoa``, ``valprof`` and ``divp`` do not
+reproduce the authors' portfolios (correlations 0.13, 0.59, 0.75, 0.77) with the formulas in
+their documentation; see the own-build comparison in the report.
 """
 
 import pandas as pd
@@ -164,17 +166,28 @@ def gltnoa(x):
 
 
 def debtiss(x):
-    """1 if long-term debt was issued (DLTIS > 0), else 0; missing if DLTIS is missing."""
-    return (x["dltis"] > 0).astype(float).where(x["dltis"].notna())
+    """1 if NO long-term debt was issued, else 0: the authors' ``1[DLTISS <= 0]``.
+
+    A missing ``dltis`` counts as no issuance (the comparison is false for a missing
+    value, so the stock is in the "no issuance" group), which is how the authors'
+    posted portfolio behaves (correlation 0.96 with ours; 0.87 if missing is dropped).
+    """
+    return (~(x["dltis"] > 0)).astype(float)
 
 
 def repurch(x):
-    """1 if common or preferred shares were repurchased (PRSTKC > 0), else 0."""
-    return (x["prstkc"] > 0).astype(float).where(x["prstkc"].notna())
+    """1 if common or preferred shares were repurchased (PRSTKC > 0), else 0; missing is 0."""
+    return (x["prstkc"] > 0).astype(float)
 
 
 def fscore(x):
-    """Piotroski's F-score: the sum of nine binary signals; missing if any is undefined."""
+    """Piotroski's F-score: the number of nine signals that hold (0 to 9).
+
+    A signal whose inputs are missing does not hold (scores 0), as with any boolean
+    comparison; so before 1988, when cash flow from operations is not reported, the
+    two cash-flow signals score 0 and the score is a count out of seven. The score is
+    missing only when the firm has no total assets.
+    """
     roa = ratio(x["ib"], x["at_l1"])
     roa_prev = ratio(x["ib_l1"], x["at_l2"])
     dta = ratio(x["dltt"], x["at"])
@@ -185,24 +198,18 @@ def fscore(x):
     gm_prev = 1.0 - ratio(x["cogs_l1"], x["revt_l1"])
     ato = ratio(x["revt"], x["at"])
     ato_prev = ratio(x["revt_l1"], x["at_l1"])
-    leverage_down = (dta - dta_prev < 0) | (x["dltt"] == 0) | (x["dltt_l1"] == 0)
-    signals = pd.concat(
-        {
-            "ib": (x["ib"] > 0).astype(float).where(x["ib"].notna()),
-            "droa": (roa - roa_prev > 0).astype(float).where((roa - roa_prev).notna()),
-            "cfo": (x["oancf"] > 0).astype(float).where(x["oancf"].notna()),
-            "accrual": (x["oancf"] > x["ib"]).astype(float).where(x["oancf"].notna() & x["ib"].notna()),
-            "dlev": leverage_down.astype(float).where(
-                (dta - dta_prev).notna() | x["dltt"].notna() | x["dltt_l1"].notna()
-            ),
-            "datl": (atl - atl_prev > 0).astype(float).where((atl - atl_prev).notna()),
-            "eqiss": ((x["sstk"] - x["prstkc"]) <= 0).astype(float).where(x["sstk"].notna() & x["prstkc"].notna()),
-            "dgm": (gm - gm_prev > 0).astype(float).where((gm - gm_prev).notna()),
-            "dato": (ato - ato_prev > 0).astype(float).where((ato - ato_prev).notna()),
-        },
-        axis=1,
-    )
-    return signals.sum(axis=1, min_count=signals.shape[1])
+    signals = [
+        x["ib"] > 0,
+        roa - roa_prev > 0,
+        x["oancf"] > 0,
+        x["oancf"] > x["ib"],
+        (dta - dta_prev < 0) | (x["dltt"] == 0) | (x["dltt_l1"] == 0),
+        atl - atl_prev > 0,
+        (x["sstk"] - x["prstkc"]) <= 0,
+        gm - gm_prev > 0,
+        ato - ato_prev > 0,
+    ]
+    return sum(signal.astype(float) for signal in signals).where(x["at"].notna())
 
 
 ANNUAL = [

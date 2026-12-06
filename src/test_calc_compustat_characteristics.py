@@ -72,20 +72,23 @@ def test_gltnoa_is_noa_growth_minus_accruals():
     assert one(cc.gltnoa) == pytest.approx((noa_now - noa_prev) - acc)
 
 
-def test_cash_flow_statement_indicators_and_missing_data():
-    assert one(cc.debtiss) == 1.0 and one(cc.debtiss, dltis=0.0) == 0.0
-    assert np.isnan(one(cc.debtiss, dltis=np.nan))
+def test_indicators_treat_a_missing_input_as_no():
+    # debtiss is 1[DLTISS <= 0]: 1 when no debt was issued, and a missing item counts as no issuance
+    assert one(cc.debtiss) == 0.0 and one(cc.debtiss, dltis=0.0) == 1.0
+    assert one(cc.debtiss, dltis=np.nan) == 1.0
     assert one(cc.repurch) == 1.0 and one(cc.repurch, prstkc=0.0) == 0.0
+    assert one(cc.repurch, prstkc=np.nan) == 0.0  # missing is not a repurchase, and not dropped
 
 
-def test_fscore_counts_nine_signals_and_is_missing_without_cash_flow():
-    # all nine signals hold for the default firm: profit, rising ROA, positive cash flow,
-    # cash flow above earnings, falling leverage, rising current ratio, no equity issuance
-    # net of buybacks, rising gross margin and rising asset turnover
+def test_fscore_counts_the_signals_that_hold_and_a_missing_input_scores_zero():
+    # all nine signals hold for the default firm
     assert one(cc.fscore) == 9.0
     # a loss with negative cash flow fails four signals: ib > 0, rising ROA, cfo > 0, cfo > ib
     assert one(cc.fscore, ib=-5.0, oancf=-10.0) == 5.0
-    assert np.isnan(one(cc.fscore, oancf=np.nan))  # no cash flow data (pre-1987): missing
+    # no cash-flow data (before 1988): the two cash-flow signals score 0, so the score is out of seven
+    assert one(cc.fscore, oancf=np.nan) == 7.0
+    # the score is missing only when the firm has no total assets
+    assert np.isnan(one(cc.fscore, **{"at": np.nan}))
 
 
 def test_rank_sums_need_every_component():
