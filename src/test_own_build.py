@@ -1,0 +1,66 @@
+"""Integration test of the own-build pipeline on a tiny synthetic CRSP/Compustat world."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import own_build
+
+
+def write_world(tmp_path, n_stocks=12, years=(2000, 2001, 2002, 2003)):
+    """Daily CRSP parquet files, a Compustat annual file and a link table for fake stocks."""
+    rng = np.random.default_rng(0)
+    (tmp_path / "CRSP_daily").mkdir()
+    for year in years:
+        days = pd.bdate_range(f"{year}-01-01", f"{year}-12-31")
+        rows = []
+        for permno in range(1, n_stocks + 1):
+            level = 20.0 * (1 + 0.1 * permno)
+            for d in days:
+                ret = rng.normal(0.0004, 0.015)
+                level *= 1 + ret
+                rows.append(dict(permno=permno, date=d, ret=ret, prc=level, vol=1e5, market_cap=level * 1e7,
+                                 shrout=1e7, primaryexch="N", siccd=3571))
+        pd.DataFrame(rows).to_parquet(tmp_path / "CRSP_daily" / f"CRSP_daily_{year}.parquet")
+    comp = []
+    for permno in range(1, n_stocks + 1):
+        for fy in range(1998, 2004):
+            comp.append(dict(
+                gvkey=f"{permno:03d}", datadate=pd.Timestamp(f"{fy}-12-31"), fyear=fy,
+                at=100.0 + 10 * permno + 5 * (fy - 1998), act=40.0, che=10.0, lct=20.0, dlc=5.0, dltt=20.0,
+                txp=1.0, mib=0.0, pstk=0.0, ceq=50.0, seq=50.0, txditc=0.0, pstkrv=np.nan, pstkl=np.nan,
+                ppegt=80.0, ppent=60.0, invt=10.0, rect=15.0, aco=3.0, intan=5.0, ao=4.0, ap=8.0, lco=6.0,
+                lo=4.0, sale=120.0 + permno, revt=120.0 + permno, cogs=70.0, gp=50.0 + permno, ib=10.0 + permno,
+                ni=10.0, dp=5.0, capx=9.0, dltis=2.0, prstkc=1.0, sstk=0.5, dvt=2.0, oancf=12.0, xsga=20.0,
+                xint=1.0, ebit=15.0, sich=3571.0,
+            ))
+    pd.DataFrame(comp).to_parquet(tmp_path / own_build.COMPUSTAT_ANNUAL)
+    link = pd.DataFrame(dict(
+        gvkey=[f"{p:03d}" for p in range(1, n_stocks + 1)], permno=list(range(1, n_stocks + 1)),
+        linktype="LC", linkprim="P", linkdt=pd.Timestamp("1990-01-01"), linkenddt=pd.NaT,
+    ))
+    link.to_parquet(tmp_path / own_build.LINK_TABLE)
+
+
+def test_pipeline_produces_all_implemented_characteristics_and_portfolio_returns(tmp_path):
+    write_world(tmp_path)
+    chars, cap = own_build.build_characteristics(tmp_path, [2000, 2001, 2002, 2003], first_formation="2001-12-31")
+    assert chars.index.names == ["date", "permno"] and chars.index.equals(cap.index)
+    for column in ["mom12", "size", "value", "prof", "growth", "valprof", "valmom"]:
+        assert column in chars.columns
+    # value = BE / December ME in millions: a sane positive number for the synthetic world
+    assert (chars["value"].dropna() > 0).all() and chars["value"].notna().mean() > 0.5
+
+    import build_portfolios as bp
+    from compare_with_posted import parquet_window_provider
+
+    window = parquet_window_provider({2000, 2001, 2002, 2003}, own_build.daily_loader(tmp_path))
+    ours = bp.build_portfolio_returns(chars, cap, window)
+    assert set(chars.columns) <= {c[2:] for c in ours.columns}
+    assert ours.index.name == "date" and ours.notna().any().all()
+
+
+def test_compustat_free_run_uses_only_price_characteristics(tmp_path):
+    write_world(tmp_path)
+    chars, _ = own_build.build_characteristics(tmp_path, [2000, 2001, 2002, 2003], "2001-12-31", compustat=False)
+    assert "value" not in chars.columns and "mom12" in chars.columns
