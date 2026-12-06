@@ -50,6 +50,13 @@ class Tolerances:
         own standard error for that cell.
     alpha_se_rel
         Max relative difference |se_ours / se_paper - 1| for Table 4 SEs.
+    sparsity_share_abs
+        Max |share_ours - share_paper| for the Fig. 4b statement that a
+        two-PC SDF captures "roughly two-thirds" of the maximal OOS R^2
+        (share = OOS R^2 of the best n-factor model / maximum over all n).
+    near_max_share_min
+        Min share of the maximal OOS R^2 that a ten-PC SDF must reach for the
+        paper's "nearly maximal" statement (Fig. 4b) to count as replicated.
     """
 
     coef_abs: float
@@ -60,6 +67,8 @@ class Tolerances:
     oos_r2_abs: float
     alpha_abs_in_paper_se: float
     alpha_se_rel: float
+    sparsity_share_abs: float
+    near_max_share_min: float
 
 
 REFERENCE = Tolerances(
@@ -81,6 +90,13 @@ REFERENCE = Tolerances(
     # their sampling error.
     alpha_abs_in_paper_se=0.10,
     alpha_se_rel=0.05,
+    # "Roughly two-thirds" is a qualitative statement read off a figure; on the
+    # authors' own data we allow +/-0.15 around 2/3 (a share between about
+    # 0.52 and 0.82), about the same slack as the +/-0.03 allowed on the
+    # underlying R^2 values relative to a peak of 0.24.
+    sparsity_share_abs=0.15,
+    # "Nearly maximal": at least 85% of the maximum.
+    near_max_share_min=0.85,
 )
 
 
@@ -107,4 +123,8 @@ OWN_BUILD = Tolerances(
     # SEs depend mainly on residual volatility and sample length, which our
     # build should match closely.
     alpha_se_rel=0.25,
+    # Independent build: the sparsity curves depend on portfolio construction,
+    # so allow a wider band around two-thirds and a lower "nearly maximal" bar.
+    sparsity_share_abs=0.25,
+    near_max_share_min=0.75,
 )
