@@ -24,3 +24,6 @@ KOZAK_DIR_NAME = "kozak"
 
 # Daily Fama-French factors from WRDS (ff.factors_daily): market excess return, SMB, HML, RF, UMD.
 FF_DAILY_FILE = "FF_factors_daily.parquet"
+
+# Daily Fama-French five factors plus momentum from WRDS (ff.fivefactors_daily).
+FF5_DAILY_FILE = "FF5_factors_daily.parquet"
