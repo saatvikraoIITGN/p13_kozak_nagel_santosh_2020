@@ -10,6 +10,7 @@ from calc_data_validation import (
     calc_sample_attrition,
     calc_value_weighted_daily,
     check_market_return,
+    monthly_market_return_comparison,
     check_net_zero_weights,
     check_posted_portfolio_correlation,
     check_size_filter,
@@ -201,3 +202,12 @@ def test_market_return_check_reports_full_sample_worst_month_separately():
     ours[(ours.index >= "1973-02-01") & (ours.index < "1973-03-01")] += 0.01  # early break
     result = check_market_return(pd.DataFrame({"vw_ret": ours}), index)
     assert result["max_abs_diff_all"] > 0.05 and result["passed"]
+
+
+def test_monthly_comparison_reports_ours_crsp_and_the_signed_difference():
+    dates = pd.bdate_range("2000-01-03", "2000-03-31")
+    index = pd.DataFrame({"date": dates, "vwretd": 0.001})
+    ours = pd.DataFrame({"vw_ret": pd.Series(0.001, index=dates) + 0.0001})
+    out = monthly_market_return_comparison(ours, index)
+    assert list(out.columns) == ["ours", "crsp", "diff"]
+    assert (out["diff"] > 0).all() and len(out) == 3

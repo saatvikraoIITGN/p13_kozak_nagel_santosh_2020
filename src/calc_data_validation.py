@@ -123,6 +123,19 @@ def run_daily_validation(years, data_dir=DATA_DIR):
     return pd.concat(dailies), pd.concat(countses)
 
 
+def monthly_market_return_comparison(our_daily, index_daily):
+    """Month-by-month comparison of our compounded VW return with CRSP ``vwretd``.
+
+    Returns a frame indexed by month with ``ours``, ``crsp`` and ``diff`` (ours minus CRSP).
+    """
+    index = index_daily.set_index("date")["vwretd"]
+    ours = compound_to_monthly(our_daily["vw_ret"])
+    theirs = compound_to_monthly(index)
+    both = pd.concat([ours.rename("ours"), theirs.rename("crsp")], axis=1).dropna()
+    both["diff"] = both["ours"] - both["crsp"]
+    return both
+
+
 def check_market_return(
     our_daily, index_daily, tol=VALIDATION, start=PAPER_SAMPLE_START
 ):
@@ -133,13 +146,10 @@ def check_market_return(
     portfolios use); the worst difference over every pulled month is reported
     too (``max_abs_diff_all``) so earlier discrepancies stay visible.
     """
-    index = index_daily.set_index("date")["vwretd"]
-    ours = compound_to_monthly(our_daily["vw_ret"])
-    theirs = compound_to_monthly(index)
-    both = pd.concat([ours.rename("ours"), theirs.rename("crsp")], axis=1).dropna()
-    all_diff = (both["ours"] - both["crsp"]).abs()
+    both = monthly_market_return_comparison(our_daily, index_daily)
+    all_diff = both["diff"].abs()
     both = both.loc[both.index >= pd.Timestamp(start).to_period("M")]
-    diff = (both["ours"] - both["crsp"]).abs()
+    diff = both["diff"].abs()
     corr = float(both["ours"].corr(both["crsp"]))
     return {
         "check": "Market return vs CRSP vwretd (monthly)",
@@ -381,6 +391,9 @@ def build_validation_outputs(data_dir=DATA_DIR, output_dir=OUTPUT_DIR, years=Non
         ]
     )
     results.to_csv(output_dir / "validation_results.csv", index=False)
+    monthly_market_return_comparison(our_daily, index_daily).to_csv(
+        output_dir / "validation_market_return_monthly.csv"
+    )
     calc_sample_attrition(counts).to_csv(
         output_dir / "validation_sample_attrition.csv", index=False
     )
