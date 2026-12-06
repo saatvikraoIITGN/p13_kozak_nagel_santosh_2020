@@ -38,6 +38,7 @@ build); and ``freq`` is ``daily``. Example: ``returns_anom50_own_daily.parquet``
 """
 
 import re
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -56,11 +57,11 @@ PORTFOLIO_SETS = ("anom50", "anom50inter", "wfr80", "wfr80inter")
 TIERS = ("ref", "own")
 FREQUENCIES = ("daily",)
 
-# A decimal daily return beyond this is almost certainly a unit error
-# (percent instead of decimal) or a data error.
+# A single return beyond this raises a WARNING (it can be a legitimate extreme move in a
+# concentrated portfolio, so it is not an error).
 MAX_PLAUSIBLE_ABS_RETURN = 1.0
-# Daily market excess returns have a standard deviation around 0.01. If it is
-# above this the table is almost certainly in percent.
+# Daily market and portfolio returns have a standard deviation around 0.01. If the market's,
+# or the median portfolio's, is above this the table is almost certainly in percent (error).
 MAX_PLAUSIBLE_MARKET_STD = 0.1
 RME_TOLERANCE = 1e-8
 
@@ -177,12 +178,17 @@ def validate_returns_table(table):
     if table[ports].isna().all().any():
         empty = table[ports].columns[table[ports].isna().all()].tolist()
         raise ValueError(f"Portfolio columns with no data: {empty[:5]}")
-    if values.abs().max().max() > MAX_PLAUSIBLE_ABS_RETURN:
-        raise ValueError(
-            "A return exceeds 100%; returns must be decimal (0.01 = 1%), not percent."
-        )
     if table[MARKET_COLUMN].std() > MAX_PLAUSIBLE_MARKET_STD:
         raise ValueError("Market returns look like percent; use decimal returns.")
+    if table[ports].std().median() > MAX_PLAUSIBLE_MARKET_STD:
+        raise ValueError("Portfolio returns look like percent; use decimal returns.")
+    if values.abs().max().max() > MAX_PLAUSIBLE_ABS_RETURN:
+        # A single return above 100% can be legitimate (a concentrated long-short portfolio on an
+        # extreme day), so this only warns; the scale checks above catch unit errors.
+        warnings.warn(
+            "A return exceeds 100%; check that returns are decimal (0.01 = 1%), not percent.",
+            stacklevel=2,
+        )
     if MKT_COLUMN in table.columns and RF_COLUMN in table.columns:
         gap = (table[MARKET_COLUMN] - (table[MKT_COLUMN] - table[RF_COLUMN])).abs().max()
         if gap > RME_TOLERANCE:
@@ -190,9 +196,15 @@ def validate_returns_table(table):
     return table
 
 
-def complete_cases(table):
-    """Drop dates on which any portfolio return is missing (the authors' rule)."""
-    return table.loc[table[portfolio_columns(table)].notna().all(axis=1)]
+def complete_cases(table, include_market=False):
+    """Drop dates on which any portfolio return is missing (the authors' rule).
+
+    The authors' loader keeps dates with a missing market return (its filter ignores
+    ``rme``), so that is the default. Estimation needs a market return on every date:
+    pass ``include_market=True`` to drop those dates as well.
+    """
+    columns = portfolio_columns(table) + ([MARKET_COLUMN] if include_market else [])
+    return table.loc[table[columns].notna().all(axis=1)]
 
 
 def from_date_column(frame):
