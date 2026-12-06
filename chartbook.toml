@@ -1,6 +1,6 @@
 [project]
 name = "P13 Shrinking the Cross-Section"
-description = "Replication of Shrinking the Cross-Section"
+description = "Replication, update, and extension of Kozak, Nagel, and Santosh (2020), Shrinking the Cross-Section"
 maintainer = "Saatvik Rao"
 contributors = ["Saatvik Rao"]
 os_compatibility = ["Windows", "Linux", "macOS"]
