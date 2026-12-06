@@ -190,18 +190,21 @@ def pull_CRSP_index_files(
 
 
 def load_CRSP_monthly_file(data_dir=DATA_DIR):
+    """Load the cached CRSP monthly stock file parquet from data_dir."""
     path = Path(data_dir) / "CRSP_monthly_stock.parquet"
     df = pd.read_parquet(path)
     return df
 
 
 def load_CRSP_index_files(data_dir=DATA_DIR):
+    """Load the cached CRSP monthly index (MSIX) parquet from data_dir."""
     path = Path(data_dir) / "CRSP_MSIX.parquet"
     df = pd.read_parquet(path)
     return df
 
 
 def _demo():
+    """Load every cached dataset to confirm the pulls worked (manual smoke test)."""
     df_msf = load_CRSP_monthly_file(data_dir=DATA_DIR)
     df_msix = load_CRSP_index_files(data_dir=DATA_DIR)
 

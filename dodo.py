@@ -16,13 +16,17 @@ from os import environ
 from pathlib import Path
 
 from settings import config
+from pull_kozak_data import KOZAK_OUTPUT_FILES
 from wrds_outputs import (
     COMPUSTAT_ANNUAL_ANOMALY_FILE,
     COMPUSTAT_QUARTERLY_ANOMALY_FILE,
     CRSP_COMPUSTAT_OUTPUT_FILES,
+    CRSP_DAILY_MANIFEST_FILE,
+    CRSP_DSI_FILE,
     CRSP_LISTING_FILE,
     CRSP_MONTHLY_SHARES_FILE,
     FF49_SIC_FILE,
+    KOZAK_DIR_NAME,
 )
 
 DOIT_CONFIG = {"backend": "sqlite3", "dep_file": "./.doit-db.sqlite"}
@@ -114,6 +118,31 @@ def task_pull():
         ],
         "targets": [DATA_DIR / name for name in CRSP_COMPUSTAT_OUTPUT_FILES],
         "file_dep": ["./src/settings.py", "./src/pull_CRSP_Compustat.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "crsp_daily",
+        "doc": "Pull CRSP daily stock file (one parquet per year) and daily index from WRDS",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_CRSP_daily.py",
+        ],
+        "targets": [
+            DATA_DIR / CRSP_DAILY_MANIFEST_FILE,
+            DATA_DIR / CRSP_DSI_FILE,
+        ],
+        "file_dep": ["./src/settings.py", "./src/pull_CRSP_daily.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "kozak",
+        "doc": "Download the authors' posted portfolios and Fama-French files (no WRDS needed)",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_kozak_data.py",
+        ],
+        "targets": [DATA_DIR / KOZAK_DIR_NAME / name for name in KOZAK_OUTPUT_FILES],
+        "file_dep": ["./src/settings.py", "./src/pull_kozak_data.py"],
         "clean": [],
     }
 
@@ -221,6 +250,23 @@ def task_build_chartbook_site():
     }
 
 
+def task_paper_tables():
+    """Typeset the paper's published values as LaTeX tables for the report"""
+    names = [
+        "paper_table_1a.tex",
+        "paper_table_1b.tex",
+        "paper_table_3a.tex",
+        "paper_table_3b.tex",
+        "paper_table_4.tex",
+    ]
+    return {
+        "actions": ["python ./src/make_paper_tables.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": ["./src/make_paper_tables.py", "./src/paper_values.py"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
@@ -233,6 +279,10 @@ def task_compile_latex_docs():
         "./reports/bibliography.bib",
         "./reports/my_article_header.sty",
         "./reports/my_common_header.sty",
+        *[
+            OUTPUT_DIR / f"paper_table_{t}.tex"
+            for t in ("1a", "1b", "3a", "3b", "4")
+        ],
         # Add generated tables/figures from OUTPUT_DIR here so doit builds
         # them before the report. The report typesets a placeholder for any
         # missing input instead of failing.
@@ -240,6 +290,7 @@ def task_compile_latex_docs():
     targets = ["./reports/report.pdf"]
 
     return {
+        "task_dep": ["paper_tables"],
         "actions": [
             "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",
             "latexmk -xelatex -halt-on-error -c -cd ./reports/report.tex",

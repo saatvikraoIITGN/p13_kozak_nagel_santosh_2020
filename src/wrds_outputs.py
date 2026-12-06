@@ -12,6 +12,16 @@ CRSP_COMPUSTAT_OUTPUT_FILES = (
     FF_FACTORS_FILE,
 )
 
+# Daily CRSP pulls (issue #7). The daily stock file is stored one parquet file
+# per calendar year inside CRSP_DAILY_DIR_NAME; the manifest lists the years
+# present and is the single doit target for the whole pull.
+CRSP_DAILY_DIR_NAME = "CRSP_daily"
+CRSP_DAILY_MANIFEST_FILE = "CRSP_daily_manifest.json"
+CRSP_DSI_FILE = "CRSP_dsi.parquet"
+
+# Authors' posted data (github.com/serhiykozak/SCS), stored in KOZAK_DIR_NAME.
+KOZAK_DIR_NAME = "kozak"
+
 # Pulls for the own-build anomaly characteristics (issues #17, #18, #47).
 COMPUSTAT_ANNUAL_ANOMALY_FILE = "Compustat_annual_anomalies.parquet"
 COMPUSTAT_QUARTERLY_ANOMALY_FILE = "Compustat_quarterly_anomalies.parquet"

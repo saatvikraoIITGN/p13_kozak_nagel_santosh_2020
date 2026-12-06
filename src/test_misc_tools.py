@@ -1,3 +1,5 @@
+"""Unit tests for misc_tools: weighted statistics and quarter-boundary helpers."""
+
 import pandas as pd
 
 from misc_tools import (
