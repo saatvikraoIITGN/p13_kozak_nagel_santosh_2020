@@ -32,6 +32,19 @@ versus periodically re-estimated shrinkage.
 \section{Data Validation}
 % Reconciliation tables and coverage figures, with captions that say what
 % each check found and what it means for trusting the results.
+We check the CRSP data against independent sources before using it: our
+value-weighted market return against the published CRSP index, trading-day
+coverage (especially March 2020), and the effect of the paper's size filter.
+
+\inputifexists{\PathToOutput/validation_results.tex}
+\inputifexists{\PathToOutput/validation_sample_attrition.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphicsifexists[width=0.85\textwidth]{\PathToOutput/validation_eligible_stocks.png}
+\caption{\input{\PathToOutput/validation_figure_caption.tex}}
+\label{fig:validation_eligible}
+\end{figure}
 
 \section{Replication}
 % Table 1, Table 3, cross-validated shrinkage path, Table 4.

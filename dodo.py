@@ -208,6 +208,31 @@ def task_build_chartbook_site():
     }
 
 
+def task_data_validation():
+    """Run the CRSP data validation checks and write tables/figure to OUTPUT_DIR"""
+    names = [
+        "validation_results.csv",
+        "validation_results.tex",
+        "validation_sample_attrition.csv",
+        "validation_sample_attrition.tex",
+        "validation_monthly_counts.csv",
+        "validation_figure_caption.tex",
+        "validation_eligible_stocks.png",
+    ]
+    return {
+        "actions": ["python ./src/calc_data_validation.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/calc_data_validation.py",
+            "./src/validation_tolerances.py",
+            DATA_DIR / CRSP_DAILY_MANIFEST_FILE,
+            DATA_DIR / CRSP_DSI_FILE,
+        ],
+        "task_dep": ["pull:crsp_daily"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
