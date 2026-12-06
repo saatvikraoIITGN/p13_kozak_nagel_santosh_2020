@@ -34,10 +34,20 @@ SHARES_QUERY = """
 """
 
 
+def _configured_username():
+    """WRDS username from the project configuration, or "" (the wrds package then
+    uses ~/.pgpass or prompts). Never raises, so code that does not connect
+    (tests, CI) does not need credentials."""
+    try:
+        return config("WRDS_USERNAME")
+    except ValueError:
+        return ""
+
+
 def _query(sql, date_columns, wrds_username):
     import wrds
 
-    username = wrds_username or config("WRDS_USERNAME", default="")
+    username = wrds_username or _configured_username()
     db = wrds.Connection(wrds_username=username)
     try:
         return db.raw_sql(sql, date_cols=date_columns)

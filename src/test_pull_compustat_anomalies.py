@@ -44,3 +44,11 @@ def test_age_counts_whole_months_since_the_first_listing():
     assert listing.age_in_months("1926-12-31", "1927-02-28") == 2
     assert listing.age_in_months("1999-06-30", "1999-06-30") == 0
     assert listing.age_in_months("1999-06-30", "2001-05-31") == 23
+
+
+def test_a_missing_wrds_username_does_not_raise(monkeypatch):
+    """Code that does not connect (tests, CI) must not need credentials."""
+    monkeypatch.delenv("WRDS_USERNAME", raising=False)
+    monkeypatch.setattr(comp, "config", lambda *a, **k: (_ for _ in ()).throw(ValueError("not set")))
+    monkeypatch.setattr(listing, "config", lambda *a, **k: (_ for _ in ()).throw(ValueError("not set")))
+    assert comp._configured_username() == "" and listing._configured_username() == ""

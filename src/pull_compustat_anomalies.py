@@ -66,10 +66,20 @@ def build_query(table, columns, first_datadate=FIRST_DATADATE):
     """
 
 
+def _configured_username():
+    """WRDS username from the project configuration, or "" (the wrds package then
+    uses ~/.pgpass or prompts). Never raises, so code that does not connect
+    (tests, CI) does not need credentials."""
+    try:
+        return config("WRDS_USERNAME")
+    except ValueError:
+        return ""
+
+
 def _pull(table, columns, date_columns, wrds_username):
     import wrds
 
-    username = wrds_username or config("WRDS_USERNAME", default="")
+    username = wrds_username or _configured_username()
     db = wrds.Connection(wrds_username=username)
     try:
         return db.raw_sql(build_query(table, columns), date_cols=date_columns)
