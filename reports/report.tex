@@ -49,6 +49,33 @@ fixed versus a periodically re-estimated $\kappa$.
 
 \section{Replication}
 % Table 1, Table 3, cross-validated shrinkage path, Table 4.
+\subsection{Fama--French 25 warm-up}
+We use the authors' daily size and book-to-market portfolios, subtract the
+risk-free rate and market exposure, and rescale each portfolio to market
+volatility. In Figure~\ref{fig:ff25}, each of three contiguous date blocks
+serves once as the test sample. The cross-validated fit in panel~(a) peaks
+at slightly less shrinkage than in the paper. Panel~(b) shows that one
+principal component achieves nearly the same fit as the full portfolio set.
+The two curves meet at the right endpoint, where the sparsity penalty is zero
+and the same L2 model is expressed in two different bases.
+
+The black cross prices the same portfolios using market-neutral SMB and HML.
+Following the level-shrinkage description in the paper, we multiply both
+benchmark weights by the same factor. We use the amount of shrinkage applied
+to the leading FF25 principal component at the selected L2 penalty, since
+the authors' public MATLAB driver supplies SMB and HML but does not give the
+calculation for the plotted cross.
+
+\begin{figure}[htbp]
+\centering
+\includegraphicsifexists[width=.49\linewidth]{\PathToOutput/fig2a_l2_model_selection.png}
+\includegraphicsifexists[width=.49\linewidth]{\PathToOutput/fig2b_sparsity.png}
+\caption{FF25 warm-up. Left, L2 model selection. Right, best cross-validated
+fit by number of factors. Dotted lines show the standard-error bounds used
+in the original panels.}
+\label{fig:ff25}
+\end{figure}
+
 The published values that our replication targets are reproduced below.
 
 \inputifexists{\PathToOutput/paper_table_1a.tex}

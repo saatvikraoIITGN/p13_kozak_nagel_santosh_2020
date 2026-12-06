@@ -27,6 +27,10 @@ jobs:
         source .venv/bin/activate
         pip install -r requirements.txt
     - name: Test with pytest
+      env:
+        MPLBACKEND: Agg
+        OPENBLAS_NUM_THREADS: '1'
       run: |
         source .venv/bin/activate
+        doit pull:kozak
         pytest

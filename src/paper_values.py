@@ -148,6 +148,13 @@ OPTIMAL_KAPPA = {
 
 # APPROXIMATE: read off figures, not printed as numbers in the paper.
 FIGURE_VALUES = {
+    # Figure 2: approximate heights of the curves and marker in Section 4.1.
+    "fig2a_peak_oos_r2": 0.45,
+    "fig2b_one_portfolio_oos_r2": 0.12,
+    "fig2b_two_portfolio_oos_r2": 0.38,
+    "fig2b_one_pc_oos_r2": 0.44,
+    "fig2b_two_pc_oos_r2": 0.44,
+    "fig2b_ff_benchmark_oos_r2": 0.42,
     # Fig. 4a: peak of the solid OOS CV R^2 curve (50 anomalies, L2 only).
     # The text (Section 4.2.1) says "the 30% R^2 delivered by our method",
     # but the plotted curve peaks near 0.24; ~0.30 is the upper 1-s.e. band.
