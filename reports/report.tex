@@ -24,7 +24,21 @@ versus periodically re-estimated shrinkage.
 \end{abstract}
 
 \section{Introduction}
-% Paper claim, what we replicate, headline results.
+\citet{kozak2020shrinking} ask how to estimate a stochastic discount factor
+(SDF) when there are many more candidate return predictors than the data can
+support. They impose a prior that expected returns load mostly on
+high-variance principal components. This is equivalent to a ridge penalty, with
+an optional lasso penalty for sparsity, and the penalty strength $\kappa$ is
+chosen by cross-validation. The resulting SDF is sparse in principal-component
+space and holds up out of sample, unlike sparse models in characteristic
+space.
+
+We port the authors' MATLAB estimator to tested Python, rebuild the anomaly
+portfolios from CRSP and Compustat, and compare our output with the published
+values in Table~\ref{tab:paper_1a} through Table~\ref{tab:paper_4} using
+tolerances fixed before any results were computed. We then update the sample
+through the present and extend the paper with a walk-forward comparison of a
+fixed versus a periodically re-estimated $\kappa$.
 
 \section{Data}
 % Sources, filters, and what each filter removes.
@@ -48,6 +62,13 @@ coverage (especially March 2020), and the effect of the paper's size filter.
 
 \section{Replication}
 % Table 1, Table 3, cross-validated shrinkage path, Table 4.
+The published values that our replication targets are reproduced below.
+
+\inputifexists{\PathToOutput/paper_table_1a.tex}
+\inputifexists{\PathToOutput/paper_table_1b.tex}
+\inputifexists{\PathToOutput/paper_table_3a.tex}
+\inputifexists{\PathToOutput/paper_table_3b.tex}
+\inputifexists{\PathToOutput/paper_table_4.tex}
 
 \section{Update}
 % Re-estimation through the present; does the withheld-sample result hold?

@@ -240,6 +240,23 @@ def task_data_validation():
     }
 
 
+def task_paper_tables():
+    """Typeset the paper's published values as LaTeX tables for the report"""
+    names = [
+        "paper_table_1a.tex",
+        "paper_table_1b.tex",
+        "paper_table_3a.tex",
+        "paper_table_3b.tex",
+        "paper_table_4.tex",
+    ]
+    return {
+        "actions": ["python ./src/make_paper_tables.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": ["./src/make_paper_tables.py", "./src/paper_values.py"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
@@ -252,6 +269,10 @@ def task_compile_latex_docs():
         "./reports/bibliography.bib",
         "./reports/my_article_header.sty",
         "./reports/my_common_header.sty",
+        *[
+            OUTPUT_DIR / f"paper_table_{t}.tex"
+            for t in ("1a", "1b", "3a", "3b", "4")
+        ],
         # Add generated tables/figures from OUTPUT_DIR here so doit builds
         # them before the report. The report typesets a placeholder for any
         # missing input instead of failing.
@@ -259,6 +280,7 @@ def task_compile_latex_docs():
     targets = ["./reports/report.pdf"]
 
     return {
+        "task_dep": ["paper_tables"],
         "actions": [
             "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",
             "latexmk -xelatex -halt-on-error -c -cd ./reports/report.tex",
