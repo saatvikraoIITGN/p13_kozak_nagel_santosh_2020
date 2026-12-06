@@ -16,6 +16,7 @@ from os import environ
 from pathlib import Path
 
 from settings import config
+from wrds_outputs import CRSP_COMPUSTAT_OUTPUT_FILES
 
 DOIT_CONFIG = {"backend": "sqlite3", "dep_file": "./.doit-db.sqlite"}
 
@@ -25,7 +26,6 @@ DATA_DIR = config("DATA_DIR")
 MANUAL_DATA_DIR = config("MANUAL_DATA_DIR")
 OUTPUT_DIR = config("OUTPUT_DIR")
 OS_TYPE = config("OS_TYPE")
-USER = config("USER")
 
 ## Helpers for handling Jupyter Notebook tasks
 environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
@@ -105,7 +105,7 @@ def task_pull():
             "python ./src/settings.py",
             "python ./src/pull_CRSP_Compustat.py",
         ],
-        "targets": [DATA_DIR / "CRSP_Compustat.parquet"],
+        "targets": [DATA_DIR / name for name in CRSP_COMPUSTAT_OUTPUT_FILES],
         "file_dep": ["./src/settings.py", "./src/pull_CRSP_Compustat.py"],
         "clean": [],
     }
