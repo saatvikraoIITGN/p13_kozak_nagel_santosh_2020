@@ -310,8 +310,12 @@ def estimate_l2(
 
 
 def estimate_l2_table(table, **kwargs):
-    """Run :func:`estimate_l2` on a validated returns table (complete cases only)."""
-    table = complete_cases(table)
+    """Run :func:`estimate_l2` on a validated returns table (complete cases only).
+
+    Dates with a missing portfolio return *or a missing market return* are dropped
+    before estimation (the market return is needed to remove market exposure).
+    """
+    table = complete_cases(table, include_market=True)
     ports = portfolio_columns(table)
     return estimate_l2(
         table[ports].to_numpy(float), table[MARKET_COLUMN].to_numpy(float), ports, **kwargs

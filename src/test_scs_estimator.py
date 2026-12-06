@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import scs_estimator as se
@@ -209,3 +210,33 @@ def test_reference_data_reproduces_table_1a_kappa_and_top_factor():
     assert est.kappa == pytest.approx(0.30, rel=0.1)
     assert est.coefficients["portfolio"].iloc[0] == "r_indrrevlv"
     assert est.coefficients["abs_t"].iloc[0] == pytest.approx(3.53, abs=0.1)
+
+
+def test_estimate_l2_table_drops_dates_with_a_missing_market_return_instead_of_failing():
+    returns, _, _ = simulate(n_obs=900, signal=[800, -600, 0, 0, 300, 0])
+    rng = np.random.default_rng(1)
+    index = pd.bdate_range("2000-01-03", periods=len(returns), name="date")
+    table = pd.DataFrame(returns, index=index, columns=[f"r_a{i}" for i in range(6)])
+    table.insert(0, "rme", rng.normal(0, 0.01, len(returns)))
+    complete = se.estimate_l2_table(table, gridsize=15)
+    table.iloc[10, table.columns.get_loc("rme")] = np.nan
+    gappy = se.estimate_l2_table(table, gridsize=15)  # does not raise
+    assert complete.n_obs == len(table) and gappy.n_obs == len(table) - 1
+
+
+def test_walk_forward_inputs_can_be_estimated_from_the_training_window_only():
+    """Betas and the PC rotation estimated on a training window do not change if later data change."""
+    returns, _, _ = simulate(n_obs=1200, signal=[800, -600, 0, 0, 300, 0])
+    market = np.random.default_rng(2).normal(0, 0.01, len(returns))
+    train = slice(0, 800)
+    betas = se.estimate_betas(returns[train], market[train])
+    rotation = se.pc_rotation(se.demarket(returns[train], market[train], betas)[0])
+    altered = returns.copy()
+    altered[800:] *= 10.0  # the future changes completely
+    betas2 = se.estimate_betas(altered[train], market[train])
+    rotation2 = se.pc_rotation(se.demarket(altered[train], market[train], betas2)[0])
+    np.testing.assert_array_equal(betas, betas2)
+    np.testing.assert_array_equal(rotation, rotation2)
+    # a held-out sample can be de-marketed with the training betas
+    residuals, used = se.demarket(altered[800:], market[800:], betas=betas)
+    np.testing.assert_array_equal(used, betas)
