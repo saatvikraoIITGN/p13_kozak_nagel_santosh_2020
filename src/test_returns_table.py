@@ -6,6 +6,7 @@ import pytest
 
 from returns_table import (
     complete_cases,
+    cube_name,
     from_date_column,
     interaction_name,
     load_returns_table,
@@ -78,6 +79,8 @@ def test_naming_conventions_roundtrip():
     assert interaction_name("value", "mom12") == interaction_name("mom12", "value") == "r_mom12_x_value"
     assert parse_portfolio_name("r_value") == ("anomaly", ("value",))
     assert parse_portfolio_name("r_value_sq") == ("square", ("value",))
+    assert cube_name("value") == "r_value_cu"
+    assert parse_portfolio_name("r_value_cu") == ("cube", ("value",))
     assert parse_portfolio_name("r_mom12_x_value") == ("interaction", ("mom12", "value"))
 
 
