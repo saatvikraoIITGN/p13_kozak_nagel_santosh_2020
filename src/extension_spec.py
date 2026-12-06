@@ -12,7 +12,9 @@ Design (see README "Extension"):
   using only data available before that date.
 - Both are evaluated out of sample on the same dates with the same metrics.
 
-The values below are PROPOSALS for the group to confirm in review.
+The values below were CONFIRMED on 2026-12-06 (issue #55) and are frozen: they were fixed
+before any extension result was computed, and any later change needs a PR that explains
+why it is not motivated by a result. The portfolio set is all 35 built anomalies (issue #61).
 """
 
 from dataclasses import dataclass
