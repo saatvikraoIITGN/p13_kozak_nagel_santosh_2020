@@ -124,5 +124,10 @@ def align_to_formation(index, annual, me_dec):
     merged = keys.merge(data, on=["permno", "cal_year"], how="left").merge(
         me, on=["permno", "cal_year"], how="left"
     )
+    if len(merged) != len(keys):
+        raise ValueError(
+            f"Alignment changed the number of rows ({len(keys)} -> {len(merged)}): "
+            "the accounting data has duplicate (permno, cal_year) rows."
+        )
     merged.index = index
     return merged.drop(columns=["date", "permno"])

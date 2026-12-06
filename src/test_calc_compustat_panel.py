@@ -116,3 +116,12 @@ def test_two_firms_linked_to_one_stock_in_a_year_leave_a_single_row():
     out = cp.link_to_permno(pd.concat([annual, other], ignore_index=True), ccm)
     assert not out.duplicated(["permno", "cal_year"]).any()
     assert set(out["gvkey"]) == {"001"}  # the primary, LC link wins
+
+
+def test_alignment_fails_loudly_on_duplicate_stock_years():
+    annual = cp.add_lags(cp.link_to_permno(cp.annual_panel(comp_rows()), ccm_rows()))
+    duplicated = pd.concat([annual, annual.iloc[[0]]], ignore_index=True)
+    index = pd.MultiIndex.from_tuples([(pd.Timestamp("2001-05-31"), 11)], names=["date", "permno"])
+    me_dec = pd.Series([1.0], index=pd.MultiIndex.from_tuples([(11, 1999)], names=["permno", "cal_year"]))
+    with pytest.raises(ValueError, match="number of rows"):
+        cp.align_to_formation(index, duplicated, me_dec)
