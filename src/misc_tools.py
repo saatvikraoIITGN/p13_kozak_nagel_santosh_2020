@@ -442,6 +442,7 @@ def calc_check_digit(number):
 
 
 def convert_cusips_from_8_to_9_digit(cusip_8dig_series):
+    """Append the CUSIP check digit to a Series of 8-digit CUSIPs, returning 9-digit CUSIPs."""
     dig9 = calc_check_digit(cusip_8dig_series)
     new9 = cusip_8dig_series + dig9
     return new9
@@ -750,6 +751,7 @@ def add_vertical_lines_to_plot(
     alpha=0.1,
     extend_to_nearest_quarter=True,
 ):
+    """Draw faint vertical lines at quarter boundaries between start_date and end_date on the current plot."""
     # start_date = '2019-09-10'
     # end_date = '2022-09-01'
     if extend_to_nearest_quarter:

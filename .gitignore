@@ -31,6 +31,11 @@ drafts/draft_bp.pdf
 _docs/
 
 
+# Copyrighted paper PDFs must never be committed (rubric: no copyrighted
+# material in the repo or its history). Keep local copies only.
+/Kozak*.pdf
+/*Shrinking*.pdf
+
 ##############
 #Excluded PDFs
 ##############
