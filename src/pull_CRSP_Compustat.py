@@ -199,6 +199,7 @@ description_crsp_comp_link = {
 
 
 def pull_CRSP_Comp_Link_Table(wrds_username=WRDS_USERNAME):
+    """Pull the CRSP/Compustat (CCM) link table from WRDS, mapping gvkey to permno."""
     sql_query = """
         SELECT 
             gvkey, lpermno AS permno, linktype, linkprim, linkdt, linkenddt
@@ -215,6 +216,7 @@ def pull_CRSP_Comp_Link_Table(wrds_username=WRDS_USERNAME):
 
 
 def pull_Fama_French_factors(wrds_username=WRDS_USERNAME):
+    """Pull monthly Fama-French factors from WRDS and return them with a datetime index column."""
     conn = wrds.Connection(wrds_username=wrds_username)
     ff = conn.get_table(library="ff", table="factors_monthly")
     conn.close()
@@ -227,30 +229,35 @@ def pull_Fama_French_factors(wrds_username=WRDS_USERNAME):
 
 
 def load_compustat(data_dir=DATA_DIR):
+    """Load the cached Compustat fundamentals parquet from data_dir."""
     path = Path(data_dir) / "Compustat.parquet"
     comp = pd.read_parquet(path)
     return comp
 
 
 def load_CRSP_stock_ciz(data_dir=DATA_DIR):
+    """Load the cached CRSP monthly stock (CIZ format) parquet from data_dir."""
     path = Path(data_dir) / "CRSP_stock_ciz.parquet"
     crsp = pd.read_parquet(path)
     return crsp
 
 
 def load_CRSP_Comp_Link_Table(data_dir=DATA_DIR):
+    """Load the cached CRSP/Compustat link table parquet from data_dir."""
     path = Path(data_dir) / "CRSP_Comp_Link_Table.parquet"
     ccm = pd.read_parquet(path)
     return ccm
 
 
 def load_Fama_French_factors(data_dir=DATA_DIR):
+    """Load the cached Fama-French factors parquet from data_dir."""
     path = Path(data_dir) / "FF_FACTORS.parquet"
     ff = pd.read_parquet(path)
     return ff
 
 
 def _demo():
+    """Load every cached dataset to confirm the pulls worked (manual smoke test)."""
     comp = load_compustat(data_dir=DATA_DIR)
     crsp = load_CRSP_stock_ciz(data_dir=DATA_DIR)
     ccm = load_CRSP_Comp_Link_Table(data_dir=DATA_DIR)
