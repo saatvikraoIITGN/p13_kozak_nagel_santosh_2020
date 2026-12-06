@@ -177,6 +177,32 @@ def task_build_chartbook_site():
     }
 
 
+def task_replication_table_1():
+    """Replicate Table 1 and the shrinkage path on the authors' portfolios"""
+    names = [
+        "table_1b_replication.csv",
+        "table_1b_replication.tex",
+        "replication_figure_checks.csv",
+        "replication_figure_checks.tex",
+        "shrinkage_path_l2.csv",
+        "fig3_dual_penalty_oos_r2.png",
+        "fig4a_l2_model_selection.png",
+        "fig4b_sparsity.png",
+        "fig_oos_sharpe_l2.png",
+    ]
+    return {
+        "actions": ["python ./src/replicate_table_1.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/replicate_table_1.py",
+            "./src/scs_estimator.py",
+            "./src/replication_tolerances.py",
+            "./src/paper_values.py",
+        ],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
