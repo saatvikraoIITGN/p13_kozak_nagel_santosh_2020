@@ -10,6 +10,9 @@ from calc_data_validation import (
     calc_sample_attrition,
     calc_value_weighted_daily,
     check_market_return,
+    check_sample_coverage,
+    nyse_trading_days,
+    summarize_year,
     monthly_market_return_comparison,
     check_net_zero_weights,
     check_posted_portfolio_correlation,
@@ -211,3 +214,59 @@ def test_monthly_comparison_reports_ours_crsp_and_the_signed_difference():
     out = monthly_market_return_comparison(ours, index)
     assert list(out.columns) == ["ours", "crsp", "diff"]
     assert (out["diff"] > 0).all() and len(out) == 3
+
+
+# ---- review of PR #40: sample boundaries, post-index calendar, cumulative counts --------
+def test_sample_coverage_detects_a_missing_year_at_either_end_or_in_the_middle():
+    start, end = pd.Timestamp("2000-01-01"), pd.Timestamp("2004-12-31")
+    assert check_sample_coverage([2000, 2001, 2002, 2003, 2004], start, end)["passed"]
+    for years, missing in [([2001, 2002, 2003, 2004], "2000"), ([2000, 2001, 2002, 2003], "2004"),
+                           ([2000, 2001, 2003, 2004], "2002")]:
+        result = check_sample_coverage(years, start, end)
+        assert not result["passed"] and result["missing_years"] == missing
+    # years beyond the intended sample are not an error
+    assert check_sample_coverage([1999, 2000, 2001, 2002, 2003, 2004, 2005], start, end)["passed"]
+
+
+def test_trading_days_after_the_index_ends_are_checked_against_the_extra_calendar():
+    index_days = pd.bdate_range("2024-12-02", "2024-12-31")
+    extra = pd.bdate_range("2025-01-02", "2025-01-10")  # an exchange calendar after the index ends
+    stock = index_days.union(extra)
+    assert check_trading_days(stock, index_days, extra_dates=extra)["passed"]
+    broken = check_trading_days(stock.delete(len(stock) - 3), index_days, extra_dates=extra)
+    assert not broken["passed"] and broken["missing_days"] == 1
+    assert broken["last_expected_day"] == "2025-01-10"
+    # without the extra calendar the same gap would have gone unnoticed
+    assert check_trading_days(stock.delete(len(stock) - 3), index_days)["passed"]
+
+
+def test_nyse_calendar_knows_2025_holidays_and_has_250_trading_days():
+    days = nyse_trading_days("2025-01-01", "2025-12-31")
+    assert len(days) == 250
+    assert pd.Timestamp("2025-07-03") in days and pd.Timestamp("2025-07-04") not in days  # holiday
+    assert days.tz is None
+
+
+def test_filter_stage_counts_are_cumulative_subsets_of_one_another():
+    dates = pd.to_datetime(["2001-02-01", "2001-02-02"])
+    rows = []
+    for permno, ret, cap in [(1, 0.01, 1_000_000.0), (2, np.nan, 1_000_000.0), (3, 0.02, 1.0), (4, 0.00, 500_000.0)]:
+        for d in dates:
+            rows.append(dict(permno=permno, date=d, ret=ret, market_cap=cap))
+    daily, counts, _ = summarize_year(pd.DataFrame(rows))
+    day2 = counts.loc[pd.Timestamp("2001-02-02")]
+    # stock 2 has no return, stock 3 is far below 0.01% of aggregate cap
+    assert day2["stocks_raw"] == 4 and day2["stocks_with_return"] == 3
+    assert day2["stocks_with_lag_cap"] == 3  # not 4: the stock without a return is excluded
+    assert day2["eligible"] == 2
+    assert (counts["stocks_raw"] >= counts["stocks_with_return"]).all()
+    assert (counts["stocks_with_return"] >= counts["stocks_with_lag_cap"]).all()
+    assert (counts["stocks_with_lag_cap"] >= counts["eligible"]).all()
+
+
+def test_sample_attrition_defaults_to_the_papers_sample_start_not_a_hardcoded_date():
+    import inspect
+
+    from calc_data_validation import PAPER_SAMPLE_START, calc_sample_attrition
+
+    assert inspect.signature(calc_sample_attrition).parameters["start"].default == PAPER_SAMPLE_START

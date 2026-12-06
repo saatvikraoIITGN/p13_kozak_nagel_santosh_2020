@@ -216,8 +216,14 @@ def task_data_validation():
         "validation_sample_attrition.csv",
         "validation_sample_attrition.tex",
         "validation_monthly_counts.csv",
+        "validation_market_return_monthly.csv",
         "validation_figure_caption.tex",
         "validation_eligible_stocks.png",
+    ]
+    # Every daily CRSP year in the intended sample, so re-pulling any year reruns the checks.
+    year_files = [
+        DATA_DIR / "CRSP_daily" / f"CRSP_daily_{year}.parquet"
+        for year in range(config("START_DATE").year, config("END_DATE").year + 1)
     ]
     return {
         "actions": ["python ./src/calc_data_validation.py"],
@@ -227,6 +233,7 @@ def task_data_validation():
             "./src/validation_tolerances.py",
             DATA_DIR / CRSP_DAILY_MANIFEST_FILE,
             DATA_DIR / CRSP_DSI_FILE,
+            *year_files,
         ],
         "task_dep": ["pull:crsp_daily"],
         "clean": True,

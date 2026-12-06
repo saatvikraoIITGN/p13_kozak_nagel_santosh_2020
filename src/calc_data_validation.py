@@ -23,7 +23,6 @@ last market caps across the boundary) so memory stays small.
 
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from pull_CRSP_daily import load_CRSP_daily, load_CRSP_daily_index
@@ -31,6 +30,8 @@ from settings import config
 from validation_tolerances import VALIDATION
 
 PAPER_SAMPLE_START = pd.Timestamp(config("PAPER_ANOMALY_START"))
+SAMPLE_START = pd.Timestamp(config("START_DATE"))  # first day of the raw daily pull
+SAMPLE_END = pd.Timestamp(config("END_DATE"))  # last day of the analysis sample
 
 DATA_DIR = Path(config("DATA_DIR"))
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
@@ -90,17 +91,27 @@ def apply_size_filter(df, share=SIZE_FILTER_SHARE):
 
 
 def summarize_year(df, carry=None):
-    """Return per-year validation inputs: daily VW return and filter counts."""
+    """Return per-year validation inputs: daily VW return and cumulative filter counts.
+
+    The counts are cumulative: ``stocks_with_return`` have a return,
+    ``stocks_with_lag_cap`` also have a previous-day market cap, and
+    ``eligible`` also pass the 0.01% size filter, so each stage is a subset of
+    the one before.
+    """
     df = add_lagged_market_cap(df, carry)
     daily = calc_value_weighted_daily(df)
-    flagged = apply_size_filter(df.dropna(subset=["lag_cap"]))
-    counts = flagged.groupby("date").agg(
-        stocks_with_lag_cap=("permno", "count"),
-        eligible=("eligible", "sum"),
-    )
-    n_ret = df.dropna(subset=["ret"]).groupby("date")["permno"].count()
-    counts["stocks_raw"] = df.groupby("date")["permno"].count()
-    counts["stocks_with_return"] = n_ret
+    with_return = df.dropna(subset=["ret"])
+    with_cap = with_return.dropna(subset=["lag_cap"])
+    flagged = apply_size_filter(with_cap)
+    dates = pd.Index(df["date"].unique()).sort_values()
+    counts = pd.DataFrame(
+        {
+            "stocks_raw": df.groupby("date")["permno"].count(),
+            "stocks_with_return": with_return.groupby("date")["permno"].count(),
+            "stocks_with_lag_cap": with_cap.groupby("date")["permno"].count(),
+            "eligible": flagged.groupby("date")["eligible"].sum(),
+        }
+    ).reindex(dates).fillna(0).astype(int)  # a day with no qualifying stocks counts 0, not NaN
     return daily, counts, df
 
 
@@ -166,29 +177,62 @@ def check_market_return(
     }
 
 
-def check_trading_days(stock_dates, index_dates, tol=VALIDATION):
-    """Every trading day in the independent index must appear in the stock file.
+def nyse_trading_days(start, end):
+    """NYSE trading days from ``start`` to ``end`` (inclusive), from an exchange calendar.
 
-    Returns a summary dict with the missing days (in total, and in March
-    2020, the extension's main window).
+    Used where the CRSP index calendar ends (``crsp.dsi`` stops in 2024) so the
+    last part of the sample is still checked against an independent source.
+    """
+    import pandas_market_calendars as mcal
+
+    days = mcal.get_calendar("NYSE").valid_days(start_date=start, end_date=end)
+    return pd.DatetimeIndex(days).tz_localize(None).normalize()
+
+
+def check_trading_days(stock_dates, index_dates, tol=VALIDATION, extra_dates=None):
+    """Every expected trading day must appear in the stock file.
+
+    Expected days are the independent CRSP index calendar plus ``extra_dates``
+    (an exchange calendar for the period after the index ends). Returns a
+    summary dict with the missing days (in total, and in March 2020, the
+    extension's main window).
     """
     stock_dates = pd.DatetimeIndex(stock_dates).unique()
-    index_dates = pd.DatetimeIndex(index_dates).unique()
-    missing = index_dates.difference(stock_dates)
+    expected = pd.DatetimeIndex(index_dates).unique()
+    if extra_dates is not None:
+        expected = expected.union(pd.DatetimeIndex(extra_dates).unique())
+    missing = expected.difference(stock_dates)
     march_2020 = stock_dates[(stock_dates >= "2020-03-01") & (stock_dates < "2020-04-01")]
-    index_march = index_dates[(index_dates >= "2020-03-01") & (index_dates < "2020-04-01")]
-    march_ok = len(index_march) == 0 or len(march_2020) >= tol.march_2020_min_trading_days
+    expected_march = expected[(expected >= "2020-03-01") & (expected < "2020-04-01")]
+    march_ok = len(expected_march) == 0 or len(march_2020) >= tol.march_2020_min_trading_days
     return {
-        "check": "Trading days vs CRSP index calendar",
-        "index_days": len(index_dates),
+        "check": "Trading days vs CRSP index and NYSE calendars",
+        "index_days": len(expected),
+        "extra_calendar_days": 0 if extra_dates is None else len(pd.DatetimeIndex(extra_dates).unique()),
         "missing_days": len(missing),
         "first_missing": str(missing.min().date()) if len(missing) else "",
+        "last_expected_day": str(expected.max().date()) if len(expected) else "",
         "march_2020_days": len(march_2020),
         "tolerance": f"missing <= {tol.max_missing_trading_days}, March 2020 days >= {tol.march_2020_min_trading_days}",
-        "passed": bool(
-            len(missing) <= tol.max_missing_trading_days
-            and march_ok
-        ),
+        "passed": bool(len(missing) <= tol.max_missing_trading_days and march_ok),
+    }
+
+
+def check_sample_coverage(years, start=SAMPLE_START, end=SAMPLE_END):
+    """Every calendar year of the intended sample (from ``settings.py``) must be present.
+
+    Comparing against the settings, not the data's own minimum and maximum, means a
+    missing year at either end of the sample cannot go unnoticed.
+    """
+    expected = set(range(pd.Timestamp(start).year, pd.Timestamp(end).year + 1))
+    have = set(int(y) for y in years)
+    missing = sorted(expected - have)
+    return {
+        "check": "Sample coverage vs settings (calendar years)",
+        "expected_years": f"{min(expected)}-{max(expected)}",
+        "missing_years": ", ".join(str(y) for y in missing),
+        "tolerance": "no missing years",
+        "passed": not missing,
     }
 
 
@@ -225,7 +269,7 @@ def check_size_filter(counts, tol=VALIDATION, start=PAPER_SAMPLE_START):
     }
 
 
-def calc_sample_attrition(counts, start="1973-11-01"):
+def calc_sample_attrition(counts, start=PAPER_SAMPLE_START):
     """Observation counts after each filter stage over the paper's sample.
 
     Stages are cumulative: raw rows, rows with a return, rows with a previous
@@ -373,20 +417,25 @@ def build_validation_outputs(data_dir=DATA_DIR, output_dir=OUTPUT_DIR, years=Non
     output_dir.mkdir(parents=True, exist_ok=True)
     if years is None:
         years = json.loads((data_dir / CRSP_DAILY_MANIFEST_FILE).read_text())["years"]
+    coverage = check_sample_coverage(years)
 
     our_daily, counts = run_daily_validation(years, data_dir)
     index_daily = load_CRSP_daily_index(data_dir)
-    index_daily = index_daily.loc[
-        (index_daily["date"] >= our_daily.index.min())
-        & (index_daily["date"] <= our_daily.index.max())
-    ]
-    # The first year has no lagged cap on its first day, so skip it.
+    # The comparison window is the intended sample from settings.py, not the data's own extent.
+    index_daily = index_daily.loc[(index_daily["date"] >= SAMPLE_START) & (index_daily["date"] <= SAMPLE_END)]
+    # The first day has no lagged market cap, so skip it.
     our_daily = our_daily.iloc[1:]
+    # The CRSP index ends before the sample does; check the remaining days against the NYSE calendar.
+    index_end = index_daily["date"].max()
+    after_index = (
+        nyse_trading_days(index_end + pd.Timedelta(days=1), SAMPLE_END) if index_end < SAMPLE_END else None
+    )
 
     results = pd.DataFrame(
         [
+            coverage,
             check_market_return(our_daily, index_daily),
-            check_trading_days(counts.index, index_daily["date"]),
+            check_trading_days(counts.index, index_daily["date"], extra_dates=after_index),
             check_size_filter(counts),
         ]
     )
@@ -402,7 +451,7 @@ def build_validation_outputs(data_dir=DATA_DIR, output_dir=OUTPUT_DIR, years=Non
 
     fig, ax = plt.subplots(figsize=(8, 4))
     x = monthly.index.to_timestamp()
-    ax.plot(x, monthly["stocks_with_lag_cap"], label="All stocks with a market cap")
+    ax.plot(x, monthly["stocks_with_lag_cap"], label="Stocks with a return and a prior-day market cap")
     ax.plot(x, monthly["eligible"], label="Above the 0.01% size filter")
     ax.axvspan(pd.Timestamp("2020-02-01"), pd.Timestamp("2021-12-31"), alpha=0.15, label="COVID-19 window")
     ax.set_ylabel("Stocks per day (monthly average)")
