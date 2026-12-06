@@ -16,7 +16,13 @@ from os import environ
 from pathlib import Path
 
 from settings import config
-from wrds_outputs import CRSP_COMPUSTAT_OUTPUT_FILES
+from pull_kozak_data import KOZAK_OUTPUT_FILES
+from wrds_outputs import (
+    CRSP_COMPUSTAT_OUTPUT_FILES,
+    CRSP_DAILY_MANIFEST_FILE,
+    CRSP_DSI_FILE,
+    KOZAK_DIR_NAME,
+)
 
 DOIT_CONFIG = {"backend": "sqlite3", "dep_file": "./.doit-db.sqlite"}
 
@@ -107,6 +113,31 @@ def task_pull():
         ],
         "targets": [DATA_DIR / name for name in CRSP_COMPUSTAT_OUTPUT_FILES],
         "file_dep": ["./src/settings.py", "./src/pull_CRSP_Compustat.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "crsp_daily",
+        "doc": "Pull CRSP daily stock file (one parquet per year) and daily index from WRDS",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_CRSP_daily.py",
+        ],
+        "targets": [
+            DATA_DIR / CRSP_DAILY_MANIFEST_FILE,
+            DATA_DIR / CRSP_DSI_FILE,
+        ],
+        "file_dep": ["./src/settings.py", "./src/pull_CRSP_daily.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "kozak",
+        "doc": "Download the authors' posted portfolios and Fama-French files (no WRDS needed)",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_kozak_data.py",
+        ],
+        "targets": [DATA_DIR / KOZAK_DIR_NAME / name for name in KOZAK_OUTPUT_FILES],
+        "file_dep": ["./src/settings.py", "./src/pull_kozak_data.py"],
         "clean": [],
     }
 
