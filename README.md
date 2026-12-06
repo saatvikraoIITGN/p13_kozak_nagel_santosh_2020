@@ -39,8 +39,11 @@ performance when market conditions change, for example in the COVID-19 crash.
 - *Fixed*: kappa estimated once on historical data, as in the paper.
 - *Rolling*: kappa periodically re-estimated as new data arrive.
 
-We compare their out-of-sample performance, with the COVID-19 period (March
-2020 crash) as the main regime and other market periods as comparisons. Both
+The fixed arm holds **kappa** constant. As a robustness arm we instead hold
+gamma = tau / (kappa^2 T) constant; the two differ when volatility spikes
+because gamma moves with tr(Sigma). The comparison uses the 50 anomaly
+portfolios. We compare out-of-sample performance with the COVID-19 period
+(2020-2021) as the main regime and other market periods as comparisons. Both
 models use only information available before the evaluation period (no
 look-ahead). Details to be fixed before results are computed (and recorded in
 `src/extension_spec.py`): the fixed baseline sample, the re-estimation
@@ -68,6 +71,8 @@ Each check runs as an automated pipeline test with tolerances fixed in advance
 - The paper's market-cap filter (excludes stocks below 0.01% of total market
   capitalization) is applied and the number of stocks removed each month is
   tracked.
+- Our anomaly portfolio returns versus the authors' posted portfolios
+  (correlation per anomaly).
 - Deliverables: a table of observations remaining after each filter, and a
   figure of the number of eligible stocks over time.
 
