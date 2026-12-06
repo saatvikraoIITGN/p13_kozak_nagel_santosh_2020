@@ -5,6 +5,11 @@ so it is pulled one calendar year at a time and stored as one parquet file per
 year under ``_data/CRSP_daily/``. Years that already exist on disk are skipped,
 except the most recent year, which is always refreshed.
 
+The pull starts at ``START_DATE`` from ``settings.py`` (1960), not at the first
+paper sample (the 50 anomaly portfolios start in November 1973), because the
+WRDS-ratio (WFR) portfolios start in September 1964 and characteristics need
+history; the extra years cost about 100 MB.
+
 Universe (applied in the WRDS query to keep the download small): U.S.-listed
 common stock (``securitytype = 'EQTY'`` and ``securitysubtype = 'COM'``) whose
 primary exchange is NYSE, AMEX, or NASDAQ. Further filters (the paper's
@@ -34,12 +39,6 @@ from wrds_outputs import (
 DATA_DIR = Path(config("DATA_DIR"))
 START_DATE = config("START_DATE")
 END_DATE = config("END_DATE")
-
-# The paper's daily samples start in November 1973 (settings.PAPER_ANOMALY_START)
-# and portfolios are formed from monthly characteristics, so the daily file is
-# only needed from one year earlier (a year of lag history). Starting here
-# instead of START_DATE (1960) cuts the download from about 3 GB to about 2 GB.
-DAILY_PULL_START = pd.Timestamp("1972-01-01")
 
 # Raw CIZ column -> name used downstream (same renames as the monthly pull).
 DAILY_COLUMN_RENAMES = {
@@ -107,7 +106,7 @@ def pull_CRSP_daily_year(year, wrds_username=None, db=None):
 
 
 def pull_CRSP_daily(
-    start_date=max(pd.Timestamp(START_DATE), DAILY_PULL_START),
+    start_date=START_DATE,
     end_date=END_DATE,
     data_dir=DATA_DIR,
     wrds_username=None,
@@ -143,7 +142,7 @@ def pull_CRSP_daily(
 
 
 def pull_CRSP_daily_index(
-    start_date=max(pd.Timestamp(START_DATE), DAILY_PULL_START),
+    start_date=START_DATE,
     end_date=END_DATE,
     wrds_username=None,
 ):

@@ -46,11 +46,13 @@ def test_load_missing_year_fails_loudly(tmp_path):
         load_CRSP_daily(years=[1999], data_dir=tmp_path)
 
 
-def test_daily_pull_starts_one_year_before_the_paper_sample():
-    from pull_CRSP_daily import DAILY_PULL_START
+def test_daily_pull_covers_the_wfr_sample_by_starting_at_the_locked_start_date():
+    """The WFR portfolios start in Sep 1964, so the pull must start at START_DATE (1960)."""
+    from pull_CRSP_daily import START_DATE
 
-    assert DAILY_PULL_START == pd.Timestamp("1972-01-01")
-    assert DAILY_PULL_START < pd.Timestamp(config("PAPER_ANOMALY_START"))
+    assert pd.Timestamp(START_DATE) == pd.Timestamp("1960-01-01")
+    assert pd.Timestamp(START_DATE) < pd.Timestamp(config("PAPER_WFR_START"))
+    assert pd.Timestamp(START_DATE) < pd.Timestamp(config("PAPER_ANOMALY_START"))
 
 
 def test_years_without_rows_are_skipped_and_left_out_of_manifest(tmp_path, monkeypatch):
