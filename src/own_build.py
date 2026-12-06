@@ -12,6 +12,7 @@ The daily stock returns are read one year at a time so memory stays small.
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 import build_portfolios as bp
@@ -38,15 +39,26 @@ def daily_loader(data_dir):
     return loader
 
 
-def compustat_characteristics(data_dir, panel, price_chars):
-    """Compustat-annual characteristics on the same (date, permno) index as ``price_chars``."""
+def compustat_characteristics(data_dir, panel, price_chars, chunk_months=60):
+    """Compustat-annual characteristics on the same (date, permno) index as ``price_chars``.
+
+    Every step is computed per formation date, so the index is processed in
+    chunks of ``chunk_months`` months to bound memory (an aligned frame for the
+    whole sample has millions of rows and dozens of columns).
+    """
     data_dir = Path(data_dir)
     annual = cpanel.annual_panel(pd.read_parquet(data_dir / COMPUSTAT_ANNUAL))
     linked = cpanel.add_lags(cpanel.link_to_permno(annual, pd.read_parquet(data_dir / LINK_TABLE)))
-    me_wide = pcc.wide(panel, "me")
-    me_dec = cpanel.december_market_equity(me_wide)
-    aligned = cpanel.align_to_formation(price_chars.index, linked, me_dec)
-    return cchar.annual_characteristics(aligned, mom=price_chars["mom"])
+    me_dec = cpanel.december_market_equity(pcc.wide(panel, "me"))
+    dates = price_chars.index.get_level_values("date")
+    months = np.sort(dates.unique())
+    pieces = []
+    for start in range(0, len(months), chunk_months):
+        chunk = months[start : start + chunk_months]
+        index = price_chars.index[dates.isin(chunk)]
+        aligned = cpanel.align_to_formation(index, linked, me_dec)
+        pieces.append(cchar.annual_characteristics(aligned, mom=price_chars.loc[index, "mom"]))
+    return pd.concat(pieces)
 
 
 def build_characteristics(data_dir, years, first_formation="1973-10-31", compustat=True):

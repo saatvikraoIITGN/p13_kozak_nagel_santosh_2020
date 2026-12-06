@@ -63,3 +63,14 @@ def test_compustat_free_run_uses_only_price_characteristics(tmp_path):
     write_world(tmp_path)
     chars, _ = own_build.build_characteristics(tmp_path, [2000, 2001, 2002, 2003], "2001-12-31", compustat=False)
     assert "value" not in chars.columns and "mom12" in chars.columns
+
+
+def test_chunked_compustat_characteristics_equal_the_unchunked_result(tmp_path):
+    write_world(tmp_path)
+    years = [2000, 2001, 2002, 2003]
+    panel = own_build.cmp_.build_monthly_panel(years, own_build.daily_loader(tmp_path))
+    price_chars, _ = own_build.pcc.price_characteristics(panel)
+    price_chars = price_chars[price_chars.index.get_level_values("date") >= pd.Timestamp("2001-12-31")]
+    whole = own_build.compustat_characteristics(tmp_path, panel, price_chars, chunk_months=10_000)
+    chunked = own_build.compustat_characteristics(tmp_path, panel, price_chars, chunk_months=5)
+    pd.testing.assert_frame_equal(whole, chunked)
