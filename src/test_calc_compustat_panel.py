@@ -98,3 +98,21 @@ def test_align_attaches_the_right_fiscal_year_and_december_market_equity():
     # May 2001 formation -> June 2001 returns -> fiscal year 1999 (at = 100)
     assert out.loc[(pd.Timestamp("2001-05-31"), 11), "at"] == 100.0
     assert out.loc[(pd.Timestamp("2001-06-30"), 11), "me_dec"] == pytest.approx(13000.0)  # Dec 2000
+
+
+def test_two_firms_linked_to_one_stock_in_a_year_leave_a_single_row():
+    annual = cp.annual_panel(comp_rows())
+    other = annual.assign(gvkey="003", at=999.0)
+    ccm = pd.DataFrame(
+        {
+            "gvkey": ["001", "003"],
+            "permno": [11, 11],  # both firms link to the same stock over the same years
+            "linktype": ["LC", "LU"],
+            "linkprim": ["P", "C"],
+            "linkdt": pd.to_datetime(["1990-01-01", "1990-01-01"]),
+            "linkenddt": [pd.NaT, pd.NaT],
+        }
+    )
+    out = cp.link_to_permno(pd.concat([annual, other], ignore_index=True), ccm)
+    assert not out.duplicated(["permno", "cal_year"]).any()
+    assert set(out["gvkey"]) == {"001"}  # the primary, LC link wins

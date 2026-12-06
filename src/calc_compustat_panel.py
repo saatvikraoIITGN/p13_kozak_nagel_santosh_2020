@@ -53,7 +53,7 @@ def link_to_permno(annual, ccm):
     """Attach ``permno`` using valid CCM links on each fiscal year-end date.
 
     Among several valid links, primary (``P``) beats ``C`` and ``LC`` beats ``LU``.
-    Firms with no valid link are dropped.
+    Firms with no valid link are dropped, and each (permno, calendar year) keeps one row.
     """
     links = ccm[ccm["linktype"].isin(LINK_TYPES)].copy()
     links["linkenddt"] = links["linkenddt"].fillna(pd.Timestamp("2262-01-01"))
@@ -63,6 +63,10 @@ def link_to_permno(annual, ccm):
     merged = annual.merge(links[["gvkey", "permno", "linkdt", "linkenddt", "rank"]], on="gvkey")
     merged = merged[(merged["datadate"] >= merged["linkdt"]) & (merged["datadate"] <= merged["linkenddt"])]
     merged = merged.sort_values(["gvkey", "datadate", "rank"]).drop_duplicates(["gvkey", "datadate"])
+    # One row per stock-year: two firms can link to the same permno in a year (for example
+    # around a merger); keep the better link, then the later fiscal year-end.
+    merged = merged.sort_values(["permno", "cal_year", "rank", "datadate"], ascending=[True, True, True, False])
+    merged = merged.drop_duplicates(["permno", "cal_year"])
     merged["permno"] = merged["permno"].astype(int)
     return merged.drop(columns=["linkdt", "linkenddt", "rank"]).reset_index(drop=True)
 
