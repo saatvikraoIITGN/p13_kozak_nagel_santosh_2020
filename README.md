@@ -14,9 +14,11 @@ You must have TeX Live (or another LaTeX distribution providing `latexmk` and
 [Windows](https://tug.org/texlive/windows.html#install),
 [macOS](https://tug.org/mactex/mactex-download.html).
 
-First, create a virtual environment and activate it:
+The project uses **Python 3.12** (recorded in `.python-version`; CI uses the
+same file). First, create a virtual environment with Python 3.12 and activate
+it:
 ```bash
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 ```
 Then install the dependencies:
@@ -180,8 +182,17 @@ This project uses `pip` with a virtual environment. Install requirements with:
 pip install -r requirements.txt
 ```
 
-To update the requirements file after adding new packages:
+`requirements.txt` lists only the packages the project uses directly, each
+pinned to an exact version, so a clean clone installs what the pipeline was
+tested with. Do not overwrite it with `pip freeze`: that would add every
+transitive and platform-specific package on your machine. To add or upgrade a
+package, edit its line (with an exact `==` pin), then check from a fresh
+environment:
 ```bash
-pip freeze > requirements.txt
+python3.12 -m venv /tmp/fresh-env
+/tmp/fresh-env/bin/pip install -r requirements.txt
+/tmp/fresh-env/bin/pip check
+/tmp/fresh-env/bin/python -m pytest
 ```
+Note that `wrds` requires `pandas<2.3`, so pandas stays on 2.2.x.
 
