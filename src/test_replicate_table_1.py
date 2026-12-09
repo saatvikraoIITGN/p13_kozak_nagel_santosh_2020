@@ -1,7 +1,5 @@
 """Tests for the Table 1 and shrinkage-path replication."""
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -9,11 +7,13 @@ import pytest
 import replicate_table_1 as rep
 import scs_estimator as se
 from paper_values import TABLE_1B
+from pull_kozak_data import ANOMALY_DAILY_FILE, kozak_dir
 from reference_portfolios import load_author_anomaly_portfolios
 from replication_tolerances import REFERENCE
 from returns_table import from_date_column
 
-BENCHMARK_PATH = Path(__file__).resolve().parents[1] / "_data" / "managed_portfolios_anom_d_50.csv"
+# The authors' file, downloaded by `doit pull:kozak` into _data/kozak.
+BENCHMARK_PATH = kozak_dir() / ANOMALY_DAILY_FILE
 
 
 def fake_pc_estimate(error=0.0, flip_signs=False):
@@ -79,7 +79,7 @@ def test_latex_tables_escape_percent_and_underscore():
     assert "$^\\dagger$" in out  # the supplementary row is marked and not counted
 
 
-@pytest.mark.skipif(not BENCHMARK_PATH.is_file(), reason="Needs the authors' CSV in _data.")
+@pytest.mark.reference_data(ANOMALY_DAILY_FILE)
 def test_reference_data_replicates_table_1b_and_the_shrinkage_path(tmp_path):
     table = from_date_column(load_author_anomaly_portfolios(BENCHMARK_PATH))
     path, rows, checks = rep.build_replication_outputs(table, tmp_path)
