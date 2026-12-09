@@ -1,0 +1,58 @@
+name: Site freshness reminder
+
+# The ChartBook site is published by hand (`doit publish_site`), because most of
+# it needs WRDS data that CI does not have. This workflow reminds the group to
+# publish again: when main moves past the commit the published site was built
+# from (gh-pages/source_commit.txt), it opens an issue; once the site is
+# published from the current main, it closes that issue.
+on:
+  push:
+    branches: [main, gh-pages]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: site-freshness
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Compare main with the published site
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+        title="Site is out of date: run doit publish_site"
+        main_sha=$(gh api "repos/$REPO/commits/main" --jq .sha)
+        published=$(gh api "repos/$REPO/contents/source_commit.txt?ref=gh-pages" --jq .content 2>/dev/null | base64 -d | tr -d '[:space:]' || true)
+        existing=$(gh issue list --repo "$REPO" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+        if [ "$published" = "$main_sha" ]; then
+          echo "The published site matches main ($main_sha)."
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$REPO" --comment "The site is now published from ${main_sha:0:7}, the current main."
+          fi
+          exit 0
+        fi
+        label=${published:0:7}
+        if [ -z "$published" ]; then label="nothing yet (never published)"; fi
+        body="main is at ${main_sha:0:7}, but the published site was built from $label.
+
+        Someone with the full data (WRDS pulls and the own-build) should update the site:
+
+        \`\`\`bash
+        git checkout main && git pull
+        uv run doit
+        uv run doit publish_site
+        \`\`\`
+
+        This issue closes itself once the site is published from the current main. The repository is graded as it stood 24 hours before the presentation, so publish after the last merge before then."
+        # One open reminder at a time; later merges do not add more notifications.
+        if [ -z "$existing" ]; then
+          gh issue create --repo "$REPO" --title "$title" --body "$body"
+        fi

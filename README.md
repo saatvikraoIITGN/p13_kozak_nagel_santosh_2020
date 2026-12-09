@@ -92,12 +92,13 @@ most time; later runs reuse what is already in `_data/` and `_output/`.
 **Without WRDS access** you can still run everything that uses the authors'
 public data:
 ```bash
-uv run doit pull:kozak replication_table_1a replication_table_4 run_notebooks
+uv run doit pull:kozak replication_table_1a replication_table_4 ff25_warmup run_notebooks
 uv run pytest
 ```
 This downloads the authors' posted portfolios (no credentials needed), runs
-the Table 1(a) and Table 4 replications on them and executes the tour
-notebook, writing the results to `_output/`. The tests that need only public
+the Table 1(a) and Table 4 replications and the Fama-French 25 warm-up
+(Figure 2) on them, and executes the tour notebook, writing the results to
+`_output/`. The tests that need only public
 data run too (CI runs them on every pull request). The report and the ChartBook
 site need the full pipeline, because they include the WRDS-based results; the
 published site is linked above.
@@ -178,20 +179,24 @@ including during COVID-19.
 
 ### Data validation (agreed)
 
-Each check runs as an automated test with tolerances fixed in advance
-(`src/validation_tolerances.py`):
+The checks agreed with the instructor, with their tolerances fixed in advance
+in `src/validation_tolerances.py`. Each one is computed by code and reported in
+the report's Data Validation section with a pass or fail:
 
-- The market return computed from CRSP stock data versus the published CRSP
-  value-weighted market return.
-- No missing trading days, especially during the March 2020 crash.
-- Long-short anomaly portfolio weights have the intended net exposure of zero.
-- The paper's market-cap filter (excluding stocks below 0.01% of total market
-  capitalization) is applied, and the number of stocks removed each month is
-  tracked.
-- Our anomaly portfolio returns versus the authors' posted portfolios
-  (correlation per anomaly).
-- Deliverables: a table of observations remaining after each filter, and a
-  figure of the number of eligible stocks over time.
+| Check | Where it is computed | Tested in |
+|---|---|---|
+| Market return from CRSP stock data versus CRSP's published value-weighted return (`crsp.dsi`, monthly) | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| No missing trading days, especially in March 2020 | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| Long-short portfolio weights net to zero | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| The 0.01% market-cap filter, with the share of stocks it removes each month | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| Our 50 anomaly portfolios versus the authors' posted portfolios (correlation per anomaly) | `src/validate_anomaly50.py` | `test_compare_with_posted.py` |
+| Deliverables: observations remaining after each filter (table), eligible stocks over time (figure) | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+
+The unit tests check that each validation computes what it should on small
+hand-built cases; the checks themselves run on the real data in the pipeline
+(`doit`), because they need WRDS data. The CRSP index (`crsp.dsi`) ends on
+2024-12-31 (issue #39), so the market-return check cannot cover 2025; the
+trading-day check uses the NYSE calendar for dates after that.
 
 ### Known gaps
 
@@ -203,8 +208,8 @@ Reported, not tuned away:
   and 3) are independent partial replications: the authors do not post those
   portfolios, and the ratio data start in 1970.
 - CRSP's daily equal-weighted index ends in 2024, so the beta-arbitrage
-  anomaly cannot be computed for 2025; the extension's outputs name any
-  portfolio without coverage in a year.
+  anomaly cannot be computed after January 2025; the extension's outputs name
+  any portfolio without coverage, month by month.
 - A few replication cells miss their pre-set tolerance; the report lists each
   one.
 
@@ -223,12 +228,37 @@ posted portfolios. They skip if `_data/kozak` is empty; run `uv run doit pull:ko
 `REQUIRE_REFERENCE_DATA=1`, which turns a missing file into a test failure
 instead of a skip. Tests that need WRDS data are always skipped in CI.
 
-You can build the documentation with:
+#### ChartBook site
+
+Build the ChartBook site (into `docs/`) with:
+```bash
+uv run doit build_chartbook_site
 ```
-rm ./src/.pytest_cache/README.md
-jupyter-book build -W ./
+This first builds every dataframe, chart and notebook registered in
+`chartbook.toml`, then the site, and needs no WRDS access for the parts built
+from the authors' public data. Open `docs/index.html` to view it.
+
+On a fresh clone ChartBook prints a warning that the folder "is not a pipeline
+you trust". It is harmless here: an untrusted build renders every page, and
+trusting the folder (`chartbook trust`) only adds a link to your local copy of
+the site, so no `chartbook trust` step is needed.
+
+#### Publishing the site (GitHub Pages)
+
+The published site is built locally and pushed to the `gh-pages` branch, which
+GitHub Pages serves. It is not built in CI because most of it (the update, the
+extension, the own-build portfolios and the data validation) needs WRDS data.
+After the full pipeline has run, publish with:
+```bash
+uv run doit publish_site
 ```
-Use `del` instead of rm on Windows
+This rebuilds the site, then commits `docs/` to `gh-pages` with a
+`source_commit.txt` recording the commit of `main` it was built from. Run it
+from a clean, up-to-date `main`. Plain `doit` never publishes.
+
+When `main` moves past the published commit, the "Site freshness reminder"
+workflow opens an issue titled "Site is out of date: run doit publish_site",
+and closes it once the site is published again.
 
 
 #### Setting Environment Variables

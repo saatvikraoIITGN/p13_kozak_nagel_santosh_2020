@@ -2,7 +2,7 @@
 
 ## P13 Shrinking the Cross-Section
 
-Replication of Shrinking the Cross-Section
+Replication, update, and extension of Kozak, Nagel, and Santosh (2020), "Shrinking the cross-section."
 
 | Section | Description |
 |---------|-------------|
@@ -23,9 +23,11 @@ project_overview/methodology
 
 ## To-Do
 
-- [ ] Define project goals and success criteria
-- [ ] Set up data pipeline and validate outputs
-- [ ] Explore and document datasets
-- [ ] Build initial charts and notebooks
-- [ ] Write up findings
 - [x] Initialize project from template
+- [x] Fix paper values and replication tolerances
+- [ ] Build anomaly portfolios from CRSP and Compustat
+- [ ] Replicate Tables 1, 3, 4 and the shrinkage path
+- [ ] Data validation table and figure
+- [ ] Update through the present
+- [ ] Fixed versus rolling shrinkage extension
+- [ ] Write up findings

@@ -15,6 +15,8 @@ import shutil
 from os import environ
 from pathlib import Path
 
+from clean_ff25 import FF25_FACTORS, FF25_PORTFOLIOS
+from ff25_warmup import FIGURE_FORMATS, FIGURE_NAMES
 from settings import config
 from pull_kozak_data import KOZAK_OUTPUT_FILES
 from returns_table import returns_table_path
@@ -44,18 +46,25 @@ OS_TYPE = config("OS_TYPE")
 ## Helpers for handling Jupyter Notebook tasks
 environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
 
+def q(path):
+    """Quote a path for a shell command, so a folder with spaces (common on
+    Windows, e.g. C:\\Users\\Jane Doe\\...) stays one argument. Double quotes
+    work in both cmd.exe and POSIX shells."""
+    return f'"{path}"'
+
+
 # fmt: off
 ## Helper functions for automatic execution of Jupyter notebooks
 def jupyter_execute_notebook(notebook_path):
-    return f"jupyter nbconvert --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace {notebook_path}"
+    return f"jupyter nbconvert --execute --to notebook --ClearMetadataPreprocessor.enabled=True --inplace {q(notebook_path)}"
 def jupyter_to_html(notebook_path, output_dir=OUTPUT_DIR):
-    return f"jupyter nbconvert --to html --output-dir={output_dir} {notebook_path}"
+    return f"jupyter nbconvert --to html --output-dir={q(output_dir)} {q(notebook_path)}"
 def jupyter_to_md(notebook_path, output_dir=OUTPUT_DIR):
     """Requires jupytext"""
-    return f"jupytext --to markdown --output-dir={output_dir} {notebook_path}"
+    return f"jupytext --to markdown --output-dir={q(output_dir)} {q(notebook_path)}"
 def jupyter_clear_output(notebook_path):
     """Clear the output of a notebook"""
-    return f"jupyter nbconvert --ClearOutputPreprocessor.enabled=True --ClearMetadataPreprocessor.enabled=True --inplace {notebook_path}"
+    return f"jupyter nbconvert --ClearOutputPreprocessor.enabled=True --ClearMetadataPreprocessor.enabled=True --inplace {q(notebook_path)}"
 # fmt: on
 
 
@@ -65,9 +74,9 @@ def mv(from_path, to_path):
     to_path = Path(to_path)
     to_path.mkdir(parents=True, exist_ok=True)
     if OS_TYPE == "nix":
-        command = f"mv {from_path} {to_path}"
+        command = f"mv {q(from_path)} {q(to_path)}"
     else:
-        command = f"move {from_path} {to_path}"
+        command = f"move /Y {q(from_path)} {q(to_path)}"
     return command
 
 
@@ -189,7 +198,17 @@ def task_pull():
 
 ## Notebooks registered here are executed and exported to OUTPUT_DIR.
 ## Format: "name.ipynb.py": {"path": ..., "file_dep": [...], "targets": [...]}
-notebook_tasks = {}
+notebook_tasks = {
+    "01_tour.ipynb.py": {
+        "path": "./src/01_tour.ipynb.py",
+        "file_dep": [
+            "./src/table_1a.py",
+            "./src/scs_estimator.py",
+            DATA_DIR / KOZAK_DIR_NAME / "managed_portfolios_anom_d_50.csv",
+        ],
+        "targets": [],
+    },
+}
 
 
 # fmt: off
@@ -205,7 +224,7 @@ def task_run_notebooks():
             "name": notebook,
             "actions": [
                 """python -c "import sys; from datetime import datetime; print(f'Start """ + notebook + """: {datetime.now()}', file=sys.stderr)" """,
-                f"jupytext --to notebook --output {notebook_path} {pyfile_path}",
+                f"jupytext --to notebook --output {q(notebook_path)} {q(pyfile_path)}",
                 jupyter_execute_notebook(notebook_path),
                 jupyter_to_html(notebook_path),
                 mv(notebook_path, OUTPUT_DIR),
@@ -215,8 +234,10 @@ def task_run_notebooks():
                 pyfile_path,
                 *notebook_tasks[notebook]["file_dep"],
             ],
+            "task_dep": ["pull:kozak"],
             "targets": [
                 OUTPUT_DIR / f"{notebook_name}.html",
+                OUTPUT_DIR / f"{notebook_name}.ipynb",
                 *notebook_tasks[notebook]["targets"],
             ],
             "clean": True,
@@ -228,6 +249,47 @@ sphinx_targets = [
 ]
 
 
+def task_ff25_warmup():
+    """Generate Figure 2 and its numerical results using public reference data."""
+    return {
+        "actions": ["python ./src/ff25_warmup.py"],
+        "file_dep": [
+            DATA_DIR / KOZAK_DIR_NAME / FF25_PORTFOLIOS,
+            DATA_DIR / KOZAK_DIR_NAME / FF25_FACTORS,
+            "./src/clean_ff25.py",
+            "./src/ff25_warmup.py",
+            "./src/scs_estimator.py",
+            "./src/settings.py",
+        ],
+        "targets": [
+            OUTPUT_DIR / f"{name}.{extension}"
+            for name in FIGURE_NAMES
+            for extension in FIGURE_FORMATS
+        ],
+        "clean": True,
+    }
+
+
+def chartbook_output_files(manifest="./chartbook.toml"):
+    """Files in OUTPUT_DIR that chartbook.toml registers (dataframes, charts, notebooks).
+
+    The site task depends on all of them, so `doit` always builds every
+    registered output before the site; otherwise the site can be built first
+    and show an entry as "not built".
+    """
+    import tomllib
+
+    with open(manifest, "rb") as handle:
+        entries = tomllib.load(handle)
+    files = []
+    for section in ("dataframes", "charts", "notebooks"):
+        for entry in entries.get(section, {}).values():
+            path = Path(entry.get("path", ""))
+            if path.parts[:1] == ("_output",):
+                files.append(OUTPUT_DIR / path.name)
+    return files
+
+
 def task_build_chartbook_site():
     """Compile Sphinx Docs"""
     notebook_scripts = [
@@ -237,17 +299,8 @@ def task_build_chartbook_site():
     file_dep = [
         "./README.md",
         "./chartbook.toml",
-        *[
-            OUTPUT_DIR / f"{name}.parquet"
-            for name in [
-                "table_3a_comparison",
-                "table_3b_comparison",
-                "table_4_wfr80",
-                "table_4_anom50inter",
-                "anomaly50_validation",
-            ]
-        ],
         *notebook_scripts,
+        *chartbook_output_files(),
     ]
 
     return {
@@ -261,6 +314,16 @@ def task_build_chartbook_site():
             "report_own_results",
         ],
         "clean": True,
+    }
+
+
+def task_publish_site():
+    """Publish the built ChartBook site to the gh-pages branch (GitHub Pages)"""
+    return {
+        "actions": ["python ./src/publish_site.py"],
+        "task_dep": ["build_chartbook_site"],
+        "uptodate": [False],  # publishing is an explicit action: always run when asked
+        "verbosity": 2,
     }
 
 
@@ -334,6 +397,27 @@ def task_update_through_2025():
     }
 
 
+def task_replication_table_1a():
+    """Replicate Table 1(a) on the authors' portfolios and write it for the report"""
+    return {
+        "actions": ["python ./src/report_table_1a.py"],
+        "targets": [
+            OUTPUT_DIR / "table_1a_replication.tex",
+            OUTPUT_DIR / "table_1a_replication.parquet",
+        ],
+        "file_dep": [
+            "./src/report_table_1a.py",
+            "./src/table_1a.py",
+            "./src/scs_estimator.py",
+            "./src/paper_values.py",
+            "./src/replication_tolerances.py",
+            DATA_DIR / KOZAK_DIR_NAME / "managed_portfolios_anom_d_50.csv",
+        ],
+        "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
@@ -355,6 +439,8 @@ def task_compile_latex_docs():
             OUTPUT_DIR / f"paper_table_{t}.tex"
             for t in ("1a", "1b", "3a", "3b", "4")
         ],
+        OUTPUT_DIR / "table_1a_replication.tex",
+        *[OUTPUT_DIR / f"{name}.png" for name in FIGURE_NAMES],
         # Add generated tables/figures from OUTPUT_DIR here so doit builds
         # them before the report. The report typesets a placeholder for any
         # missing input instead of failing.
@@ -362,7 +448,7 @@ def task_compile_latex_docs():
     targets = ["./reports/report.pdf"]
 
     return {
-        "task_dep": ["paper_tables", "report_own_results"],
+        "task_dep": ["paper_tables", "replication_table_1a", "report_own_results"],
         "actions": [
             "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",
             "latexmk -xelatex -halt-on-error -c -cd ./reports/report.tex",
@@ -801,3 +887,12 @@ def task_report_own_results():
             OUTPUT_DIR / "anomaly50_validation.tex",
         ],
     }
+
+
+# `doit` with no arguments runs every task except publish_site, which pushes to
+# GitHub and must only run when asked for by name (`doit publish_site`).
+DOIT_CONFIG["default_tasks"] = [
+    name[len("task_") :]
+    for name, value in list(globals().items())
+    if name.startswith("task_") and callable(value) and name != "task_publish_site"
+]
