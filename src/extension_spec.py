@@ -14,7 +14,14 @@ Design (see README "Extension"):
 
 The values below were CONFIRMED on 2026-12-06 (issue #55) and are frozen: they were fixed
 before any extension result was computed, and any later change needs a PR that explains
-why it is not motivated by a result. The portfolio set is all 35 built anomalies (issue #61).
+why it is not motivated by a result.
+
+Portfolio set: changed on 2026-12-09 (issue #61, updated decision) from the 35
+anomalies built at the time to the full 50 own-built anomalies, once all 50
+existed (#73). The reason is data availability: the 50 match the paper's set.
+No extension result on the 50 had been computed when the change was made; the
+earlier 35-anomaly run (#67) is reported as a sensitivity check. Every other
+value is unchanged since 2026-12-06.
 """
 
 from dataclasses import dataclass
@@ -49,6 +56,8 @@ class ExtensionSpec:
         Out-of-sample metrics reported for both approaches.
     win_rule
         How one approach is declared better than the other.
+    n_portfolios
+        Number of anomaly portfolios the returns table must contain.
     """
 
     fixed_quantity: str
@@ -62,6 +71,7 @@ class ExtensionSpec:
     comparison_windows: dict
     metrics: tuple
     win_rule: str
+    n_portfolios: int
 
 
 EXTENSION = ExtensionSpec(
@@ -82,4 +92,5 @@ EXTENSION = ExtensionSpec(
         "Rolling beats fixed in a window if it has higher OOS R^2 and higher "
         "OOS Sharpe; any other outcome is reported as no clear improvement."
     ),
+    n_portfolios=50,
 )
