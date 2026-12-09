@@ -241,6 +241,16 @@ def task_build_chartbook_site():
     }
 
 
+def task_publish_site():
+    """Publish the built ChartBook site to the gh-pages branch (GitHub Pages)"""
+    return {
+        "actions": ["python ./src/publish_site.py"],
+        "task_dep": ["build_chartbook_site"],
+        "uptodate": [False],  # publishing is an explicit action: always run when asked
+        "verbosity": 2,
+    }
+
+
 def task_paper_tables():
     """Typeset the paper's published values as LaTeX tables for the report"""
     names = [
@@ -337,3 +347,12 @@ def task_run_pytest():
         "clean": True,
         "verbosity": 2,
     }
+
+
+# `doit` with no arguments runs every task except publish_site, which pushes to
+# GitHub and must only run when asked for by name (`doit publish_site`).
+DOIT_CONFIG["default_tasks"] = [
+    name[len("task_") :]
+    for name, value in list(globals().items())
+    if name.startswith("task_") and callable(value) and name != "task_publish_site"
+]
