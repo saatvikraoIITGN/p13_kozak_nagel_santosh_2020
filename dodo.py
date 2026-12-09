@@ -16,7 +16,16 @@ from os import environ
 from pathlib import Path
 
 from settings import config
-from wrds_outputs import CRSP_COMPUSTAT_OUTPUT_FILES
+from pull_kozak_data import KOZAK_OUTPUT_FILES
+from returns_table import returns_table_path
+from wrds_outputs import (
+    FF5_DAILY_FILE,
+    FF_DAILY_FILE,
+    CRSP_COMPUSTAT_OUTPUT_FILES,
+    CRSP_DAILY_MANIFEST_FILE,
+    CRSP_DSI_FILE,
+    KOZAK_DIR_NAME,
+)
 
 DOIT_CONFIG = {"backend": "sqlite3", "dep_file": "./.doit-db.sqlite"}
 
@@ -109,6 +118,31 @@ def task_pull():
         "file_dep": ["./src/settings.py", "./src/pull_CRSP_Compustat.py"],
         "clean": [],
     }
+    yield {
+        "name": "crsp_daily",
+        "doc": "Pull CRSP daily stock file (one parquet per year) and daily index from WRDS",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_CRSP_daily.py",
+        ],
+        "targets": [
+            DATA_DIR / CRSP_DAILY_MANIFEST_FILE,
+            DATA_DIR / CRSP_DSI_FILE,
+        ],
+        "file_dep": ["./src/settings.py", "./src/pull_CRSP_daily.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "kozak",
+        "doc": "Download the authors' posted portfolios and Fama-French files (no WRDS needed)",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_kozak_data.py",
+        ],
+        "targets": [DATA_DIR / KOZAK_DIR_NAME / name for name in KOZAK_OUTPUT_FILES],
+        "file_dep": ["./src/settings.py", "./src/pull_kozak_data.py"],
+        "clean": [],
+    }
 
 
 ## Notebooks registered here are executed and exported to OUTPUT_DIR.
@@ -177,6 +211,98 @@ def task_build_chartbook_site():
     }
 
 
+def task_paper_tables():
+    """Typeset the paper's published values as LaTeX tables for the report"""
+    names = [
+        "paper_table_1a.tex",
+        "paper_table_1b.tex",
+        "paper_table_3a.tex",
+        "paper_table_3b.tex",
+        "paper_table_4.tex",
+    ]
+    return {
+        "actions": ["python ./src/make_paper_tables.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": ["./src/make_paper_tables.py", "./src/paper_values.py"],
+        "clean": True,
+    }
+
+
+def task_replication_table_4():
+    """Replicate the first row of Table 4 (out-of-sample alpha) on the authors' portfolios"""
+    kozak = DATA_DIR / KOZAK_DIR_NAME
+    return {
+        "actions": ["python ./src/table_4.py"],
+        "targets": [OUTPUT_DIR / "table_4_replication.csv", OUTPUT_DIR / "table_4_replication.tex"],
+        "file_dep": [
+            "./src/table_4.py",
+            "./src/scs_estimator.py",
+            "./src/replication_tolerances.py",
+            "./src/paper_values.py",
+            # the authors' posted portfolios and the Fama-French files, from `doit pull:kozak`
+            kozak / "managed_portfolios_anom_d_50.csv",
+            kozak / "F-F_Research_Data_5_Factors_2x3_daily.csv",
+            kozak / "F-F_Momentum_Factor_daily.csv",
+        ],
+        "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
+def task_pull_ff_daily():
+    """Pull the daily Fama-French factors (and five factors plus momentum) from WRDS"""
+    return {
+        "actions": ["python ./src/settings.py", "python ./src/pull_ff_daily.py"],
+        "targets": [DATA_DIR / FF_DAILY_FILE, DATA_DIR / FF5_DAILY_FILE],
+        "file_dep": ["./src/settings.py", "./src/pull_ff_daily.py"],
+        "clean": [],
+    }
+
+
+def task_own_build_returns_table():
+    """Build the own-build anomaly portfolios from CRSP and Compustat as a validated returns table (about 15 minutes)"""
+    return {
+        "actions": ["python ./src/own_build.py"],
+        "targets": [returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR)],
+        "file_dep": [
+            "./src/own_build.py",
+            "./src/build_portfolios.py",
+            "./src/calc_monthly_panel.py",
+            "./src/calc_price_characteristics.py",
+            "./src/calc_compustat_panel.py",
+            "./src/calc_compustat_characteristics.py",
+            "./src/assemble_own_returns_table.py",
+            "./src/returns_table.py",
+            # raw inputs, each produced by a `pull` task
+            DATA_DIR / "CRSP_daily_manifest.json",
+            DATA_DIR / "Compustat_annual_anomalies.parquet",
+            DATA_DIR / "CRSP_Comp_Link_Table.parquet",
+            DATA_DIR / FF_DAILY_FILE,
+        ],
+        "clean": True,
+    }
+
+
+def task_update_through_2025():
+    """Update: re-estimate Tables 1 and 4 on the own-build portfolios through 2025"""
+    names = [
+        "update_table_4.csv", "update_table_4.tex", "update_table_1.tex",
+        "update_table_1_summary.csv", "update_table_1_top_factors.csv", "update_summary.txt",
+    ]
+    return {
+        "actions": ["python ./src/update_through_2025.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/update_through_2025.py",
+            "./src/table_4.py",
+            "./src/scs_estimator.py",
+            returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR),
+            DATA_DIR / FF5_DAILY_FILE,
+        ],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
@@ -189,6 +315,10 @@ def task_compile_latex_docs():
         "./reports/bibliography.bib",
         "./reports/my_article_header.sty",
         "./reports/my_common_header.sty",
+        *[
+            OUTPUT_DIR / f"paper_table_{t}.tex"
+            for t in ("1a", "1b", "3a", "3b", "4")
+        ],
         # Add generated tables/figures from OUTPUT_DIR here so doit builds
         # them before the report. The report typesets a placeholder for any
         # missing input instead of failing.
@@ -196,6 +326,7 @@ def task_compile_latex_docs():
     targets = ["./reports/report.pdf"]
 
     return {
+        "task_dep": ["paper_tables"],
         "actions": [
             "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",
             "latexmk -xelatex -halt-on-error -c -cd ./reports/report.tex",

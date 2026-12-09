@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import own_build
 
@@ -93,3 +94,24 @@ def test_chunking_does_not_drop_or_duplicate_months(tmp_path):
     months = chars.index.get_level_values("date").unique()
     assert not months.duplicated().any()
     assert months.min() == pd.Timestamp("2000-12-31") and months.max() < pd.Timestamp("2002-12-31")
+
+
+def test_returns_table_is_built_validated_and_saved(tmp_path):
+    write_world(tmp_path)
+    years = [2000, 2001, 2002, 2003]
+    days = pd.bdate_range("2000-01-01", "2003-12-31")
+    rng = np.random.default_rng(3)
+    pd.DataFrame(
+        {"date": days, "mktrf": rng.normal(0.0003, 0.01, len(days)), "smb": 0.0, "hml": 0.0, "rf": 0.0001, "umd": 0.0}
+    ).to_parquet(tmp_path / "FF_factors_daily.parquet")
+    with pytest.warns(UserWarning, match="no variation"):  # 60-month characteristics need more history
+        table = own_build.build_returns_table(
+            tmp_path, years, first_formation="2001-12-31", window=("2002-01-01", "2002-12-31")
+        )
+    from returns_table import load_returns_table, returns_table_path
+
+    path = returns_table_path("anom50", "own", "daily", data_dir=tmp_path)
+    assert path.is_file()
+    loaded = load_returns_table(path)  # validates on read
+    pd.testing.assert_frame_equal(loaded, table, check_freq=False)
+    assert {"rme", "rf", "mkt", "r_mom12", "r_size"} <= set(table.columns)

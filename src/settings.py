@@ -114,6 +114,7 @@ else:
 
 # OS type
 def get_os():
+    """Return "windows", "nix" (Linux/macOS), or "unknown" for any other OS."""
     os_name = system()
     if os_name == "Windows":
         return "windows"
@@ -287,6 +288,7 @@ def config(
 
 
 def create_directories():
+    """Create the data and output directories if they do not already exist."""
     config("DATA_DIR").mkdir(parents=True, exist_ok=True)
     config("OUTPUT_DIR").mkdir(parents=True, exist_ok=True)
 

@@ -20,9 +20,11 @@ import calc_compustat_characteristics as cchar
 import calc_compustat_panel as cpanel
 import calc_monthly_panel as cmp_
 import calc_price_characteristics as pcc
+from assemble_own_returns_table import assemble_returns_table
 from compare_with_posted import compare_portfolios, parquet_window_provider
+from pull_ff_daily import load_ff_daily
 from reference_portfolios import load_author_anomaly_portfolios
-from returns_table import from_date_column
+from returns_table import from_date_column, returns_table_path, save_returns_table
 
 COMPUSTAT_ANNUAL = "Compustat_annual_anomalies.parquet"
 LINK_TABLE = "CRSP_Comp_Link_Table.parquet"
@@ -104,3 +106,30 @@ def run(data_dir, years, posted_csv, first_formation="1973-10-31", compustat=Tru
     ours = bp.build_portfolio_returns(chars, cap, window)
     posted = from_date_column(load_author_anomaly_portfolios(posted_csv))
     return compare_portfolios(ours, posted), ours, chars
+
+
+def build_returns_table(data_dir, years, first_formation="1973-10-31", window=None, save=True):
+    """Build the own-build returns table for ``years`` and (optionally) save it as parquet.
+
+    Characteristics (chunked) -> portfolio engine -> rescaled to market volatility over the
+    paper sample, with ``rme``/``rf``/``mkt`` from the daily Fama-French factors. Saved to
+    ``returns_anom50_own_daily.parquet`` in ``data_dir`` (the file holds the portfolios built
+    so far, not necessarily all 50).
+    """
+    chars, cap = build_characteristics(data_dir, years, first_formation)
+    window_fn = parquet_window_provider(set(years), daily_loader(data_dir))
+    raw = bp.build_portfolio_returns(chars, cap, window_fn)
+    table = assemble_returns_table(raw, load_ff_daily(data_dir), window, drop_constant=True)
+    if save:
+        save_returns_table(table, returns_table_path("anom50", "own", "daily", data_dir=data_dir))
+    return table
+
+
+if __name__ == "__main__":
+    import sys
+
+    from settings import config
+
+    data_dir = Path(config("DATA_DIR"))
+    last = int(sys.argv[1]) if len(sys.argv) > 1 else config("END_DATE").year
+    build_returns_table(data_dir, list(range(config("START_DATE").year + 12, last + 1)))

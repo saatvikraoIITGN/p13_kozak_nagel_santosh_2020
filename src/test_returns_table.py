@@ -58,7 +58,7 @@ def test_valid_toy_table_passes_and_returns_itself():
         (lambda t: t.assign(r_value=t["r_value"].astype(str)), "float dtype"),
         (lambda t: t.assign(r_value=np.inf), "finite"),
         (lambda t: t.assign(r_value=np.nan), "no data"),
-        (lambda t: t.assign(r_value=t["r_value"] * 1000), "exceeds 100%"),
+        (lambda t: t.assign(**{c: t[c] * 100 for c in t.columns if c.startswith("r_")}), "Portfolio returns look like"),
         (lambda t: t.assign(rme=t["rme"] * 100, mkt=np.nan, rf=np.nan).iloc[:, :5], "percent"),
         (lambda t: t.assign(rme=t["rme"] + 0.001), "rme must equal"),
         (lambda t: t.rename(columns={"r_value_sq": "r_value_squared_"}), "lower-case"),
@@ -130,3 +130,19 @@ def test_from_date_column_converts_the_reference_loader_layout():
     frame = toy_table(with_mkt_rf=False).reset_index()
     table = from_date_column(frame.sample(frac=1, random_state=1))
     assert table.index.name == "date" and table.index.is_monotonic_increasing
+
+
+def test_a_single_return_above_100_percent_only_warns_because_it_can_be_legitimate():
+    table = toy_table()
+    table.iloc[3, table.columns.get_loc("r_value_sq")] = 1.5  # an extreme but plausible concentrated-portfolio day
+    with pytest.warns(UserWarning, match="exceeds 100%"):
+        validate_returns_table(table)
+
+
+def test_complete_cases_can_also_require_the_market_return():
+    table = toy_table()
+    table.iloc[7, table.columns.get_loc("rme")] = np.nan
+    table.iloc[7, table.columns.get_loc("mkt")] = np.nan
+    assert table.index[7] in complete_cases(table).index  # default keeps it (the authors' rule)
+    strict = complete_cases(table, include_market=True)
+    assert table.index[7] not in strict.index and len(strict) == len(table) - 1
