@@ -58,3 +58,8 @@ def test_extension_window_type_is_consistent():
         "kappa",
         "gamma",
     }
+
+
+def test_extension_uses_the_full_50_anomaly_set():
+    """Decision of 2026-12-09 on issue #61: the full 50 own-built anomalies."""
+    assert EXTENSION.n_portfolios == 50

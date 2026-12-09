@@ -345,6 +345,30 @@ def task_update_through_2025():
     }
 
 
+def task_extension_outputs():
+    """Extension: walk-forward fixed vs rolling kappa, evaluated on the pre-registered windows"""
+    names = [
+        "extension_metrics.tex", "extension_metrics.parquet", "extension_kappa_path.png",
+        "extension_kappa_path.html", "extension_kappa_path.parquet", "extension_summary.txt",
+        "extension_metrics_35.tex", "extension_metrics_35.parquet",
+    ]
+    return {
+        "actions": ["python ./src/extension_outputs.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/extension_outputs.py",
+            "./src/walk_forward.py",
+            "./src/evaluate_extension.py",
+            "./src/extension_spec.py",
+            "./src/scs_estimator.py",
+            "./src/calc_price_characteristics.py",
+            "./src/calc_compustat_characteristics.py",
+            returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR),
+        ],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################

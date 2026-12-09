@@ -21,3 +21,47 @@ doit
 
 [charts]
 
+
+[dataframes.extension_metrics]
+name = "Extension: out-of-sample metrics by arm and window"
+description = "Out-of-sample cross-sectional R^2 and annualized Sharpe ratio of the SDF portfolio for the rolling, fixed-kappa and fixed-gamma arms in the COVID-19 (2020-2021), pre-COVID (2015-2019) and post-COVID (2022-2025) windows."
+sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)"]
+providers = ["Wharton Research Data Services"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+pull_method = "WRDS pulls (src/pull_*.py) -> own-build returns table (src/own_build.py) -> src/extension_outputs.py"
+tags = ["Extension", "Walk-forward", "COVID-19"]
+path = "./_output/extension_metrics.parquet"
+docs = "Built by `doit extension_outputs` from the own-build returns table (all 50 anomalies, issue #61). Design frozen in src/extension_spec.py before any result. Columns: window, arm, n_days, oos_r2, oos_sharpe."
+
+[dataframes.extension_kappa_path]
+name = "Extension: kappa chosen each month"
+description = "For each monthly re-estimation block: the start date, training and test row counts, and the kappa and gamma used by each arm."
+sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)"]
+providers = ["Wharton Research Data Services"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+pull_method = "src/extension_outputs.py (walk_forward.py engine)"
+tags = ["Extension", "Walk-forward"]
+date_col = "start"
+path = "./_output/extension_kappa_path.parquet"
+docs = "Built by `doit extension_outputs`. The rolling arm re-chooses kappa by 3-fold contiguous cross-validation on data before each month; the fixed arm uses the kappa chosen on data through 2014-12-31."
+
+[charts.extension_kappa_path]
+name = "Kappa chosen each month: rolling vs fixed"
+description = "The rolling arm's cross-validated kappa each month against the fixed kappa and the kappa implied by a fixed gamma, with the COVID-19 window shaded."
+dataframe = "extension_kappa_path"
+path = "./_output/extension_kappa_path.html"
+docs = "Shows how far re-estimation moves the shrinkage choice, and whether it reacts to the COVID-19 crash."
+
+[dataframes.extension_metrics_35]
+name = "Extension sensitivity: the 35 anomalies built before the switch to 50"
+description = "The same out-of-sample metrics as extension_metrics, on the 35 anomalies built before the decision of 2026-12-09 to use all 50 (issue #61)."
+sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)"]
+providers = ["Wharton Research Data Services"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+pull_method = "src/extension_outputs.py (build_sensitivity_35), from the 50-anomaly own-build table"
+tags = ["Extension", "Walk-forward", "Sensitivity"]
+path = "./_output/extension_metrics_35.parquet"
+docs = "Built by `doit extension_outputs`. The 35 anomalies are the CRSP-only and Compustat-annual characteristics (calc_price_characteristics.IMPLEMENTED + calc_compustat_characteristics.IMPLEMENTED), taken from the 50-anomaly table so that only the portfolio set differs. Columns: window, arm, n_days, oos_r2, oos_sharpe."
