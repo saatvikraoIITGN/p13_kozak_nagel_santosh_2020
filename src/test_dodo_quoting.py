@@ -38,5 +38,7 @@ def test_notebook_commands_keep_paths_with_spaces_together():
 def test_move_command_keeps_paths_with_spaces_together(tmp_path):
     dodo = _dodo()
     target = tmp_path / "out folder"
-    parts = shlex.split(dodo["mv"]("/tmp/my project/a.ipynb", target))
-    assert "/tmp/my project/a.ipynb" in parts and str(target) in parts
+    source = Path("/tmp/my project/a.ipynb")
+    parts = shlex.split(dodo["mv"](source, target), posix=os.name != "nt")
+    parts = [part.strip('"') for part in parts]
+    assert str(source) in parts and str(target) in parts
