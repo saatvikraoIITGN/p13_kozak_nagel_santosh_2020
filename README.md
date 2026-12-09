@@ -92,15 +92,15 @@ most time; later runs reuse what is already in `_data/` and `_output/`.
 **Without WRDS access** you can still run everything that uses the authors'
 public data:
 ```bash
-uv run doit pull:kozak replication_table_4 run_notebooks compile_latex_docs
+uv run doit pull:kozak replication_table_1a replication_table_4 run_notebooks
 uv run pytest
 ```
 This downloads the authors' posted portfolios (no credentials needed), runs
-the Table 1(a) and Table 4 replications on them, executes the tour notebook,
-and builds the report; results that need WRDS data appear in the report as
-placeholders. The tests that need only public data run too (CI runs them on
-every pull request). The ChartBook site needs the full pipeline, because it
-registers the WRDS-based results; the published site is linked above.
+the Table 1(a) and Table 4 replications on them and executes the tour
+notebook, writing the results to `_output/`. The tests that need only public
+data run too (CI runs them on every pull request). The report and the ChartBook
+site need the full pipeline, because they include the WRDS-based results; the
+published site is linked above.
 
 To see every task: `uv run doit list`.
 
