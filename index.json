@@ -1,0 +1,304 @@
+{
+  "schema": "chartbook/index/v1",
+  "generated_at": "2026-12-09T07:46:12Z",
+  "generator": {
+    "name": "chartbook",
+    "version": "0.5.1"
+  },
+  "root": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020",
+  "records": [
+    {
+      "kind": "Pipeline",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020",
+      "name": "P13 Shrinking the Cross-Section",
+      "description": "Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'.",
+      "maintainer": "Saatvik Rao",
+      "contributors": [
+        "Saatvik Rao",
+        "Lena Nezamzadeh",
+        "Jake Schulgasser",
+        "cekimov"
+      ],
+      "repo_url": "https://github.com/saatvikraoIITGN/p13_kozak_nagel_santosh_2020",
+      "copyright": "2026",
+      "os_compatibility": [
+        "Windows",
+        "Linux",
+        "macOS"
+      ],
+      "location": {
+        "kind": "path"
+      },
+      "scripts": {
+        "build": "doit\n"
+      },
+      "assets": [
+        "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+        "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:notebook/01_tour"
+      ],
+      "docs": {
+        "path": "./README.md",
+        "content_hash": "sha256:107cb5b8a7adfc8cfb9547bbb418e91b2d7dd38fe2c2c8777216ae23373aa019"
+      },
+      "site_dir": {
+        "path": "docs_src/site"
+      },
+      "site_pages": [
+        "index_toc.md",
+        "project_overview.md",
+        "project_overview/data_sources.md",
+        "project_overview/goals.md",
+        "project_overview/methodology.md",
+        "project_overview/returns_table_format.md"
+      ],
+      "code_changed_at": "2026-12-09T07:45:40Z"
+    },
+    {
+      "kind": "Dataframe",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication"
+      },
+      "pipeline": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020",
+      "name": "Table 1(a) replication",
+      "description": "The paper's eleven largest SDF coefficients (b, |t|) next to our estimates on the authors' posted daily portfolios, with the pre-set tolerance check per row.",
+      "location": {
+        "kind": "file",
+        "path": "./_output/table_1a_replication.parquet",
+        "modified_at": "2026-12-09T07:23:43Z"
+      },
+      "content_hash": "sha256:25b160628388fa27953567d40d59e2092abcdb6559541f48b4f75b90b1275b54",
+      "size_bytes": 6843,
+      "glimpse": "Rows: 11\nColumns: 9\n$ paper_label            <str> 'Industry rel. rev. (L.V.)', 'Ind. mom-reversals', 'Industry rel. reversals', 'Seasonality', 'Earnings surprises'\n$ portfolio              <str> 'r_indrrevlv', 'r_indmomrev', 'r_indrrev', 'r_season', 'r_sue'\n$ coefficient_paper      <f64> -0.88, 0.48, -0.43, 0.32, 0.32\n$ coefficient_estimated  <f64> -0.878828654230788, 0.4842961428428028, -0.4252610758333683, 0.322150744599428, 0.3230070549201534\n$ coefficient_abs_error  <f64> 0.0011713457692120732, 0.00429614284280283, 0.004738924166631686, 0.00215074459942799, 0.003007054920153407\n$ abs_t_paper            <f64> 3.53, 1.94, 1.7, 1.29, 1.29\n$ abs_t_estimated        <f64> 3.52715808254348, 1.944920771683982, 1.7048692096087443, 1.2916248196892288, 1.2906307748029178\n$ abs_t_error            <f64> 0.002841917456519738, 0.004920771683982084, 0.004869209608744374, 0.0016248196892287847, 0.000630774802917733\n$ within_tolerance      <bool> True, True, True, True, True\n\n",
+      "last_dates": {
+        "min": "N/A",
+        "max": "N/A"
+      },
+      "row_count": 11,
+      "columns": [
+        {
+          "name": "paper_label",
+          "dtype": "string"
+        },
+        {
+          "name": "portfolio",
+          "dtype": "string"
+        },
+        {
+          "name": "coefficient_paper",
+          "dtype": "float64"
+        },
+        {
+          "name": "coefficient_estimated",
+          "dtype": "float64"
+        },
+        {
+          "name": "coefficient_abs_error",
+          "dtype": "float64"
+        },
+        {
+          "name": "abs_t_paper",
+          "dtype": "float64"
+        },
+        {
+          "name": "abs_t_estimated",
+          "dtype": "float64"
+        },
+        {
+          "name": "abs_t_error",
+          "dtype": "float64"
+        },
+        {
+          "name": "within_tolerance",
+          "dtype": "boolean"
+        }
+      ],
+      "access_types": [
+        "Public",
+        "Public"
+      ],
+      "provider_links": [
+        "https://github.com/serhiykozak/SCS",
+        "https://doi.org/10.1016/j.jfineco.2019.06.008"
+      ],
+      "providers": [
+        "Serhiy Kozak (GitHub)",
+        "Journal of Financial Economics"
+      ],
+      "pull_method": "HTTPS download (src/pull_kozak_data.py); estimate in src/report_table_1a.py",
+      "sources": [
+        "Kozak, Nagel, and Santosh (2020) posted data (github.com/serhiykozak/SCS)",
+        "Kozak, Nagel, and Santosh (2020), Table 1(a)"
+      ],
+      "tags": [
+        "Replication",
+        "Table 1"
+      ],
+      "docs": {
+        "text": "Built by `doit replication_table_1a` from `managed_portfolios_anom_d_50.csv`. Columns: paper_label, portfolio, coefficient_paper, coefficient_estimated, coefficient_abs_error, abs_t_paper, abs_t_estimated, abs_t_error, within_tolerance (REFERENCE tolerances in src/replication_tolerances.py, fixed before any result).",
+        "content_hash": "sha256:5e123f19203649d067dce93a1a2280b75de59e49d3cb743cb0b1af42b3ce0c27"
+      }
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#paper_label",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "paper_label"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "paper_label",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#portfolio",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "portfolio"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "portfolio",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#coefficient_paper",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "coefficient_paper"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "coefficient_paper",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#coefficient_estimated",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "coefficient_estimated"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "coefficient_estimated",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#coefficient_abs_error",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "coefficient_abs_error"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "coefficient_abs_error",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#abs_t_paper",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "abs_t_paper"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "abs_t_paper",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#abs_t_estimated",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "abs_t_estimated"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "abs_t_estimated",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#abs_t_error",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "abs_t_error"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "abs_t_error",
+      "declared": false
+    },
+    {
+      "kind": "Series",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication#within_tolerance",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "dataframe",
+        "name": "table_1a_replication",
+        "part": "within_tolerance"
+      },
+      "dataframe": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication",
+      "column": "within_tolerance",
+      "declared": false
+    },
+    {
+      "kind": "Notebook",
+      "version": "chartbook/v1",
+      "id": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020:notebook/01_tour",
+      "ref": {
+        "scope": "saatvikraoiitgn",
+        "pipeline": "p13_kozak_nagel_santosh_2020",
+        "kind": "notebook",
+        "name": "01_tour"
+      },
+      "pipeline": "saatvikraoiitgn/p13_kozak_nagel_santosh_2020",
+      "name": "Tour: Shrinking the Cross-Section",
+      "description": "Tour of the authors' 50 anomaly portfolios, the cross-validated shrinkage choice, and the Table 1(a) comparison with the paper.",
+      "location": {
+        "kind": "file",
+        "path": "_output/01_tour.ipynb",
+        "modified_at": "2026-12-09T07:46:10Z"
+      },
+      "content_hash": "sha256:9a7668019538dadd6b0c61192ac4906cb235e3f665ee4aff5ae80600475fefe5",
+      "size_bytes": 144424
+    }
+  ]
+}

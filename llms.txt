@@ -1,0 +1,17 @@
+# P13 Shrinking the Cross-Section
+
+> A ChartBook pipeline, `saatvikraoiitgn/p13_kozak_nagel_santosh_2020`.
+
+What it says of itself: “Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'.”
+
+Each line links a page of this site, relative to this file, then gives the record's ID and, in quotation marks, what its owner wrote of it. Every record, with its fields, inputs and content hashes, is in [index.json](index.json).
+
+An ID is `pipeline:name` for a dataframe, `pipeline:chart/name` for a chart, `pipeline:model/name` for a model and `pipeline:file/name` for files. Inside that pipeline, an asset is named without the pipeline (`chartbook path name`, `chartbook path model/name`, `data.load("name")`, `assets.files("file/name")`); in another pipeline that declares it in `[dependencies]` and has pinned it, by the dependency's key, a colon and the name. Through a catalog that lists it: `data.load(pipeline="pipeline", dataframe="name", catalog_path="...")`.
+
+## Pipelines
+
+- [P13 Shrinking the Cross-Section](index.html): `saatvikraoiitgn/p13_kozak_nagel_santosh_2020`. “Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'.”
+
+## Dataframes
+
+- [Table 1(a) replication](cb/dataframes/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/table_1a_replication.html): `saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication`. “The paper's eleven largest SDF coefficients (b, |t|) next to our estimates on the authors' posted daily portfolios, with the pre-set tolerance check per row.”

@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>P13 Shrinking the Cross-Section &#8212; P13 Shrinking the Cross-Section</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=a3416100" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=1e83680c" />
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="_static/documentation_options.js?v=b9472d72"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="_static/chartbook-freshness.js?v=8268199e"></script>
+    <link rel="icon" href="_static/favicon.ico"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Project Overview" href="project_overview.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="#">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo.png" class="logo__image only-light" alt="P13 Shrinking the Cross-Section - Home"/>
+    <img src="_static/logo.png" class="logo__image only-dark pst-js-only" alt="P13 Shrinking the Cross-Section - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1 current active">
+                <a class="reference internal" href="#">
+                    P13 Shrinking the Cross-Section
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="project_overview.html">Project Overview</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="project_overview/goals.html">Goals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="project_overview/data_sources.html">Data Sources</a></li>
+<li class="toctree-l2"><a class="reference internal" href="project_overview/returns_table_format.html">Returns-Table Format</a></li>
+<li class="toctree-l2"><a class="reference internal" href="project_overview/methodology.html">Methodology</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/notebooks/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/01_tour.html">Tour: Shrinking the Cross-Section</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/charts.html">Chart List</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/table_1a_replication.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication</span></code> - Table 1(a) replication</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/index.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>P13 Shrinking the Cross-Section</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-of-contents">Table of Contents</a><ul class="nav section-nav flex-column">
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-specs">Pipeline Specs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#about-this-project">About this project</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">Quick Start</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#other-commands">Other commands</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#unit-tests-and-doc-tests">Unit Tests and Doc Tests</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#chartbook-site">ChartBook site</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#publishing-the-site-github-pages">Publishing the site (GitHub Pages)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#setting-environment-variables">Setting Environment Variables</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#formatting">Formatting</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#general-directory-structure">General Directory Structure</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-and-output-storage">Data and Output Storage</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#naming-conventions">Naming Conventions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dependencies-and-virtual-environments">Dependencies and Virtual Environments</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-uv">Working with uv</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section class="tex2jax_ignore mathjax_ignore" id="p13-shrinking-the-cross-section">
+<h1>P13 Shrinking the Cross-Section<a class="headerlink" href="#p13-shrinking-the-cross-section" title="Link to this heading">#</a></h1>
+<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-09T07:45:40+00:00" title="2026-12-09 07:45 UTC">2026-12-09</time></p><p>Last updated: 2026-12-09 07:46:15 UTC</p>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="project_overview.html">Project Overview</a></li>
+</ul>
+</div>
+<section id="table-of-contents">
+<h2>Table of Contents<a class="headerlink" href="#table-of-contents" title="Link to this heading">#</a></h2>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/notebooks/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/01_tour.html">Tour: Shrinking the Cross-Section</a></li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/charts.html">Chart List</a></li>
+</ul>
+</div>
+<ul class="postlist-style-none postlist simple">
+</ul>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/table_1a_replication.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication</span></code> - Table 1(a) replication</a></li>
+</ul>
+</div>
+</section>
+<section id="pipeline-specs">
+<h2>Pipeline Specs<a class="headerlink" href="#pipeline-specs" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pipeline Name</p></th>
+<th class="head"><p>P13 Shrinking the Cross-Section</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Pipeline ID</p></td>
+<td><p><a class="reference internal" href="#"><span class="std std-doc">saatvikraoiitgn/p13_kozak_nagel_santosh_2020</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Maintainer</p></td>
+<td><p>Saatvik Rao</p></td>
+</tr>
+<tr class="row-even"><td><p>Contributors</p></td>
+<td><p>Saatvik Rao, Lena Nezamzadeh, Jake Schulgasser, cekimov</p></td>
+</tr>
+<tr class="row-odd"><td><p>Repository</p></td>
+<td><p><a class="github reference external" href="https://github.com/saatvikraoIITGN/p13_kozak_nagel_santosh_2020">saatvikraoIITGN/p13_kozak_nagel_santosh_2020</a></p></td>
+</tr>
+<tr class="row-even"><td><p>Date of Last Code Update</p></td>
+<td><p>2026-12-09 07:45:40 UTC</p></td>
+</tr>
+<tr class="row-odd"><td><p>OS Compatibility</p></td>
+<td><p>Windows, Linux, macOS</p></td>
+</tr>
+<tr class="row-even"><td><p>Linked Dataframes</p></td>
+<td><p><a class="reference internal" href="cb/dataframes/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/table_1a_replication.html"><span class="std std-doc">saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication</span></a><br></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Build Commands:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">doit</span>
+
+</pre></div>
+</div>
+</section>
+<section id="about-this-project">
+<h2>About this project<a class="headerlink" href="#about-this-project" title="Link to this heading">#</a></h2>
+<p>Replication of Shrinking the Cross-Section</p>
+</section>
+<section id="quick-start">
+<h2>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h2>
+<p>The quickest way to run code in this repo is to use the following steps.</p>
+<p>You must have TeX Live (or another LaTeX distribution providing <code class="docutils literal notranslate"><span class="pre">latexmk</span></code> and
+<code class="docutils literal notranslate"><span class="pre">xelatex</span></code>) installed and on your path to build the report. Installers:
+<a class="reference external" href="https://tug.org/texlive/windows.html#install">Windows</a>,
+<a class="reference external" href="https://tug.org/mactex/mactex-download.html">macOS</a>.</p>
+<p>The project uses <strong>Python 3.12</strong> and <a class="reference external" href="https://docs.astral.sh/uv/">uv</a> for
+dependency management. Install uv
+(<a class="reference external" href="https://docs.astral.sh/uv/getting-started/installation/">instructions</a>), then
+create the environment from the lock file:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>sync<span class="w"> </span>--locked
+</pre></div>
+</div>
+<p>This installs Python 3.12 if needed (the version is in <code class="docutils literal notranslate"><span class="pre">.python-version</span></code>) and
+the exact package versions in <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> into <code class="docutils literal notranslate"><span class="pre">.venv</span></code>. Run every command through
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span></code> (for example <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">doit</span></code>), or activate the environment with
+<code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">.venv/bin/activate</span></code> (Windows: <code class="docutils literal notranslate"><span class="pre">.venv\Scripts\activate</span></code>).</p>
+<p>The full data pipeline pulls CRSP and Compustat data from WRDS. Each person
+running those pulls needs their own WRDS account and access; do not share or
+commit passwords, tokens, or other credentials. Copy <code class="docutils literal notranslate"><span class="pre">.env.example</span></code> to <code class="docutils literal notranslate"><span class="pre">.env</span></code>
+and replace the example <code class="docutils literal notranslate"><span class="pre">WRDS_USERNAME</span></code> with your own username. The WRDS
+connection may prompt for your password if you have not configured local
+credentials. <code class="docutils literal notranslate"><span class="pre">.env</span></code> is ignored by Git. A clean clone can run the non-WRDS tests
+without credentials, but running the WRDS data-pull tasks requires WRDS access.</p>
+<p>To estimate Table 1(a) on the authors’ daily anomaly portfolios, first download
+the authors’ posted files (including
+<a class="reference external" href="https://raw.githubusercontent.com/serhiykozak/SCS/master/Data/Instruments/managed_portfolios_anom_d_50.csv"><code class="docutils literal notranslate"><span class="pre">managed_portfolios_anom_d_50.csv</span></code></a>)
+into the ignored <code class="docutils literal notranslate"><span class="pre">_data/kozak</span></code> directory, then run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>doit<span class="w"> </span>pull:kozak
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>src/table_1a.py
+</pre></div>
+</div>
+<p>The script reports the selected shrinkage parameter, the top factors, and a
+comparison with the published Table 1(a) values using the fixed <code class="docutils literal notranslate"><span class="pre">REFERENCE</span></code>
+tolerances. The estimator follows the authors’ public SCS MATLAB
+<a class="reference external" href="https://github.com/serhiykozak/SCS/blob/master/SCS_L2est.m">L2</a> and
+<a class="reference external" href="https://github.com/serhiykozak/SCS/blob/master/cross_validate.m">cross-validation</a>
+implementation; this benchmark run does not replace the project’s independent
+CRSP/Compustat portfolio build.</p>
+<p>Data pull tasks (<code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">pull</span></code>): <code class="docutils literal notranslate"><span class="pre">crsp_stock</span></code> and <code class="docutils literal notranslate"><span class="pre">crsp_compustat</span></code> (monthly CRSP,
+Compustat, link table, Fama-French) and <code class="docutils literal notranslate"><span class="pre">crsp_daily</span></code> (daily CRSP stock file, one
+parquet per year, plus the daily market index) need WRDS. The <code class="docutils literal notranslate"><span class="pre">kozak</span></code> task
+downloads the authors’ posted portfolios and Fama-French files from
+<a class="reference external" href="http://github.com/serhiykozak/SCS">github.com/serhiykozak/SCS</a> and needs no credentials. Everything lands in the
+gitignored <code class="docutils literal notranslate"><span class="pre">_data</span></code> folder.</p>
+<p>Finally, run the project tasks:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>doit
+</pre></div>
+</div>
+<p>And that’s it!</p>
+<section id="other-commands">
+<h3>Other commands<a class="headerlink" href="#other-commands" title="Link to this heading">#</a></h3>
+<section id="unit-tests-and-doc-tests">
+<h4>Unit Tests and Doc Tests<a class="headerlink" href="#unit-tests-and-doc-tests" title="Link to this heading">#</a></h4>
+<p>You can run the unit test, including doctests, with the following command:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">uv</span> <span class="n">run</span> <span class="n">pytest</span> <span class="o">--</span><span class="n">doctest</span><span class="o">-</span><span class="n">modules</span>
+</pre></div>
+</div>
+<p>Tests marked <code class="docutils literal notranslate"><span class="pre">reference_data</span></code> check the replication against the authors’
+posted portfolios. They skip if <code class="docutils literal notranslate"><span class="pre">_data/kozak</span></code> is empty; run <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">doit</span> <span class="pre">pull:kozak</span></code>
+(no credentials needed) to enable them. CI downloads these files and sets
+<code class="docutils literal notranslate"><span class="pre">REQUIRE_REFERENCE_DATA=1</span></code>, which turns a missing file into a test failure
+instead of a skip. Tests that need WRDS data are always skipped in CI.</p>
+</section>
+<section id="chartbook-site">
+<h4>ChartBook site<a class="headerlink" href="#chartbook-site" title="Link to this heading">#</a></h4>
+<p>Build the ChartBook site (into <code class="docutils literal notranslate"><span class="pre">docs/</span></code>) with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>doit<span class="w"> </span>build_chartbook_site
+</pre></div>
+</div>
+<p>This first builds every dataframe, chart and notebook registered in
+<code class="docutils literal notranslate"><span class="pre">chartbook.toml</span></code>, then the site, and needs no WRDS access for the parts built
+from the authors’ public data. Open <code class="docutils literal notranslate"><span class="pre">docs/index.html</span></code> to view it.</p>
+<p>On a fresh clone ChartBook prints a warning that the folder “is not a pipeline
+you trust”. It is harmless here: an untrusted build renders every page, and
+trusting the folder (<code class="docutils literal notranslate"><span class="pre">chartbook</span> <span class="pre">trust</span></code>) only adds a link to your local copy of
+the site, so no <code class="docutils literal notranslate"><span class="pre">chartbook</span> <span class="pre">trust</span></code> step is needed.</p>
+</section>
+<section id="publishing-the-site-github-pages">
+<h4>Publishing the site (GitHub Pages)<a class="headerlink" href="#publishing-the-site-github-pages" title="Link to this heading">#</a></h4>
+<p>The published site is built locally and pushed to the <code class="docutils literal notranslate"><span class="pre">gh-pages</span></code> branch, which
+GitHub Pages serves. It is not built in CI because most of it (the update, the
+extension, the own-build portfolios and the data validation) needs WRDS data.
+After the full pipeline has run, publish with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>doit<span class="w"> </span>publish_site
+</pre></div>
+</div>
+<p>This rebuilds the site, then commits <code class="docutils literal notranslate"><span class="pre">docs/</span></code> to <code class="docutils literal notranslate"><span class="pre">gh-pages</span></code> with a
+<code class="docutils literal notranslate"><span class="pre">source_commit.txt</span></code> recording the commit of <code class="docutils literal notranslate"><span class="pre">main</span></code> it was built from. Run it
+from a clean, up-to-date <code class="docutils literal notranslate"><span class="pre">main</span></code>. Plain <code class="docutils literal notranslate"><span class="pre">doit</span></code> never publishes.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">main</span></code> moves past the published commit, the “Site freshness reminder”
+workflow opens an issue titled “Site is out of date: run doit publish_site”,
+and closes it once the site is published again.</p>
+</section>
+<section id="setting-environment-variables">
+<h4>Setting Environment Variables<a class="headerlink" href="#setting-environment-variables" title="Link to this heading">#</a></h4>
+<p>You can <a class="reference external" href="https://stackoverflow.com/questions/43267413/how-to-set-environment-variables-from-env-file">export your environment variables</a>
+from your <code class="docutils literal notranslate"><span class="pre">.env</span></code> files like so, if you wish. This can be done easily in a Linux or Mac terminal with the following command:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">set</span><span class="w"> </span>-a<span class="w">  </span><span class="c1"># automatically export all variables</span>
+<span class="nb">source</span><span class="w"> </span>.env
+<span class="nb">set</span><span class="w"> </span>+a
+</pre></div>
+</div>
+<p>On Windows (PowerShell):</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="nb">Get-Content</span> <span class="p">.</span><span class="n">env</span> <span class="p">|</span> <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span> <span class="k">if</span> <span class="p">(</span><span class="nv">$_</span> <span class="o">-match</span> <span class="s1">'^([^=]+)=(.*)$'</span><span class="p">)</span> <span class="p">{</span> <span class="no">[Environment]</span><span class="p">::</span><span class="n">SetEnvironmentVariable</span><span class="p">(</span><span class="nv">$matches</span><span class="p">[</span><span class="n">1</span><span class="p">],</span> <span class="nv">$matches</span><span class="p">[</span><span class="n">2</span><span class="p">],</span> <span class="s1">'Process'</span><span class="p">)</span> <span class="p">}</span> <span class="p">}</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="formatting">
+<h3>Formatting<a class="headerlink" href="#formatting" title="Link to this heading">#</a></h3>
+<p>This project uses <a class="reference external" href="https://docs.astral.sh/ruff/">Ruff</a> for linting and formatting Python code.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Auto-fix linting issues (e.g., unused imports, undefined names)</span>
+ruff<span class="w"> </span>check<span class="w"> </span>.<span class="w"> </span>--fix
+
+<span class="c1"># Format code (consistent style, spacing, line length)</span>
+ruff<span class="w"> </span>format<span class="w"> </span>.
+
+<span class="c1"># Sort imports, then fix linting issues, then format</span>
+ruff<span class="w"> </span>format<span class="w"> </span>.<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>I<span class="w"> </span>--fix<span class="w"> </span>.<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>--fix<span class="w"> </span>.
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ruff</span> <span class="pre">check</span> <span class="pre">--fix</span></code> applies safe auto-fixes for linting violations</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ruff</span> <span class="pre">format</span></code> formats code similar to Black</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--select</span> <span class="pre">I</span></code> targets only import sorting rules (isort-compatible)</p></li>
+</ul>
+</section>
+<section id="general-directory-structure">
+<h3>General Directory Structure<a class="headerlink" href="#general-directory-structure" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">assets</span></code> folder is used for things like hand-drawn figures or other
+pictures that were not generated from code. These things cannot be easily
+recreated if they are deleted.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">_output</span></code> folder, on the other hand, contains dataframes and figures that are
+generated from code. The entire folder should be able to be deleted, because
+the code can be run again, which would again generate all of the contents.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">data_manual</span></code> is for data that cannot be easily recreated. This data
+should be version controlled. Anything in the <code class="docutils literal notranslate"><span class="pre">_data</span></code> folder or in
+the <code class="docutils literal notranslate"><span class="pre">_output</span></code> folder should be able to be recreated by running the code
+and can safely be deleted.</p></li>
+<li><p>I’m using the <code class="docutils literal notranslate"><span class="pre">doit</span></code> Python module as a task runner. It works like <code class="docutils literal notranslate"><span class="pre">make</span></code> and
+the associated <code class="docutils literal notranslate"><span class="pre">Makefile</span></code>s. To rerun the code, install <code class="docutils literal notranslate"><span class="pre">doit</span></code>
+(<a class="reference external" href="https://pydoit.org/">https://pydoit.org/</a>) and execute the command <code class="docutils literal notranslate"><span class="pre">doit</span></code> from the <code class="docutils literal notranslate"><span class="pre">src</span></code>
+directory. Note that doit is very flexible and can be used to run code
+commands from the command prompt, thus making it suitable for projects that
+use scripts written in multiple different programming languages.</p></li>
+<li><p>I’m using the <code class="docutils literal notranslate"><span class="pre">.env</span></code> file as a container for absolute paths that are private
+to each collaborator in the project. You can also use it for private
+credentials, if needed. It should not be tracked in Git.</p></li>
+</ul>
+</section>
+<section id="data-and-output-storage">
+<h3>Data and Output Storage<a class="headerlink" href="#data-and-output-storage" title="Link to this heading">#</a></h3>
+<p>I’ll often use a separate folder for storing data. Any data in the data folder
+can be deleted and recreated by rerunning the PyDoit command (the pulls are in
+the <a class="reference external" href="http://dodo.py">dodo.py</a> file). Any data that cannot be automatically recreated should be
+stored in the “data_manual” folder. Because of the risk of manually-created data
+getting changed or lost, I prefer to keep it under version control if I can.
+Thus, data in the “_data” folder is excluded from Git (see the .gitignore file),
+while the “data_manual” folder is tracked by Git.</p>
+<p>Output is stored in the “_output” directory. This includes dataframes, charts, and
+rendered notebooks. When the output is small enough, I’ll keep this under
+version control. I like this because I can keep track of how dataframes change as my
+analysis progresses, for example.</p>
+<p>Of course, the _data directory and _output directory can be kept elsewhere on the
+machine. To make this easy, I always include the ability to customize these
+locations by defining the path to these directories in environment variables,
+which I intend to be defined in the <code class="docutils literal notranslate"><span class="pre">.env</span></code> file, though they can also simply be
+defined on the command line or elsewhere. The <code class="docutils literal notranslate"><span class="pre">settings.py</span></code> is responsible for
+loading these environment variables and doing some preprocessing on them.
+The <code class="docutils literal notranslate"><span class="pre">settings.py</span></code> file is the entry point for all other scripts to these
+definitions. That is, all code that references these variables and others are
+loaded by importing <code class="docutils literal notranslate"><span class="pre">config</span></code>.</p>
+</section>
+<section id="naming-conventions">
+<h3>Naming Conventions<a class="headerlink" href="#naming-conventions" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">pull_</span></code> vs <code class="docutils literal notranslate"><span class="pre">load_</span></code></strong>: Files or functions that pull data from an external
+data source are prepended with “pull_”, as in “pull_fred.py”. Functions that
+load data that has been cached in the “<em>data” folder are prepended with “load</em>”.
+For example, inside of the <code class="docutils literal notranslate"><span class="pre">pull_CRSP_Compustat.py</span></code> file there is both a
+<code class="docutils literal notranslate"><span class="pre">pull_compustat</span></code> function and a <code class="docutils literal notranslate"><span class="pre">load_compustat</span></code> function. The first pulls from
+the web, whereas the other loads cached data from the “_data” directory.</p></li>
+</ul>
+</section>
+<section id="dependencies-and-virtual-environments">
+<h3>Dependencies and Virtual Environments<a class="headerlink" href="#dependencies-and-virtual-environments" title="Link to this heading">#</a></h3>
+<section id="working-with-uv">
+<h4>Working with uv<a class="headerlink" href="#working-with-uv" title="Link to this heading">#</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> lists the packages the project uses directly, and <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>
+pins every package, including indirect dependencies, so a clean clone installs
+exactly the environment the pipeline was tested with. These two files are the
+source of truth; CI runs <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--locked</span></code>, which fails if the lock is out of
+date.</p>
+<p>To add or upgrade a package:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"package==1.2.3"</span><span class="w">   </span><span class="c1"># updates pyproject.toml and uv.lock</span>
+uv<span class="w"> </span>run<span class="w"> </span>pytest
+</pre></div>
+</div>
+<p>Then regenerate <code class="docutils literal notranslate"><span class="pre">requirements.txt</span></code>, which is kept only for people who prefer
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-r</span> <span class="pre">requirements.txt</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--format<span class="w"> </span>requirements.txt<span class="w"> </span>--no-hashes<span class="w"> </span>--no-emit-project<span class="w"> </span>-o<span class="w"> </span>requirements.txt
+</pre></div>
+</div>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">wrds</span></code> requires <code class="docutils literal notranslate"><span class="pre">pandas&lt;2.3</span></code>, so pandas stays on 2.2.x.</p>
+</section>
+</section>
+</section>
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="right-next"
+       href="project_overview.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Project Overview</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-of-contents">Table of Contents</a><ul class="nav section-nav flex-column">
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-specs">Pipeline Specs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#about-this-project">About this project</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">Quick Start</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#other-commands">Other commands</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#unit-tests-and-doc-tests">Unit Tests and Doc Tests</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#chartbook-site">ChartBook site</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#publishing-the-site-github-pages">Publishing the site (GitHub Pages)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#setting-environment-variables">Setting Environment Variables</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#formatting">Formatting</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#general-directory-structure">General Directory Structure</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-and-output-storage">Data and Output Storage</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#naming-conventions">Naming Conventions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dependencies-and-virtual-environments">Dependencies and Virtual Environments</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-uv">Working with uv</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Saatvik Rao
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Saatvik Rao.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>
