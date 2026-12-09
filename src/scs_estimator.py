@@ -360,6 +360,21 @@ def coefficients_with_n_nonzero(path, n_nonzero):
     return path[:, hits[0] if hits.size else path.shape[1] - 1]
 
 
+def l1l2_selection_order(covariance, mean, l2_penalty):
+    """Order in which factors enter the dual-penalty path (0-based column indices).
+
+    Factors that are dropped and re-enter appear once, at their first entry.
+    """
+    from sklearn.linear_model import lars_path
+
+    n = len(mean)
+    root, inv_root = _symmetric_power_pair(covariance)
+    augmented_x = np.vstack([root, np.sqrt(l2_penalty) * np.eye(n)])
+    augmented_y = np.concatenate([inv_root @ mean, np.zeros(n)])
+    _, active, _ = lars_path(augmented_x, augmented_y, method="lasso", max_iter=8 * n)
+    return [int(i) for i in active]
+
+
 def l1l2_coefficients(covariance, mean, l2_penalty, n_nonzero):
     """Dual-penalty SDF coefficients with (at least) ``n_nonzero`` active factors."""
     return coefficients_with_n_nonzero(l1l2_path(covariance, mean, l2_penalty), n_nonzero)
@@ -378,6 +393,7 @@ class L1L2CVResult:
     n_nonzero: np.ndarray
     oos_r2: np.ndarray  # kappas x n_nonzero (fold average)
     oos_r2_se: np.ndarray
+    oos_sharpe: np.ndarray  # annualized, pooled out-of-fold MVE return
     best_kappa_index: int
     best_nonzero_index: int
 
@@ -401,12 +417,19 @@ def cross_validate_l1l2(
     penalties = kappa_to_penalty(kappas, full_cov, n_obs, freq) / (1 - 1 / kfold)
     moments = _fold_moments(returns, contiguous_folds(n_obs, kfold))
     surface = np.empty((len(kappas), len(n_nonzero), kfold))
+    sharpe = np.empty((len(kappas), len(n_nonzero)))
     for i, penalty in enumerate(penalties):
+        pooled = [[] for _ in n_nonzero]
         for k, m in enumerate(moments):
             path = l1l2_path(m["train_cov"], m["train_mean"], penalty)
             for j, count in enumerate(n_nonzero):
                 b = coefficients_with_n_nonzero(path, count)
                 surface[i, j, k] = cross_sectional_r2(m["test_cov"] @ b, m["test_mean"])
+                pooled[j].append(m["test_returns"] @ b)
+        for j in range(len(n_nonzero)):
+            z = np.concatenate(pooled[j])
+            std = z.std(ddof=1)
+            sharpe[i, j] = np.sqrt(freq) * z.mean() / std if std > 0 else np.nan
     mean_surface = surface.mean(axis=2)
     best_i, best_j = np.unravel_index(np.argmax(mean_surface), mean_surface.shape)
     return L1L2CVResult(
@@ -414,6 +437,45 @@ def cross_validate_l1l2(
         n_nonzero=n_nonzero,
         oos_r2=mean_surface,
         oos_r2_se=surface.std(axis=2, ddof=0) / np.sqrt(kfold),
+        oos_sharpe=sharpe,
         best_kappa_index=int(best_i),
         best_nonzero_index=int(best_j),
     )
+
+
+# --------------------------------------------------------------------------
+# Level shrinkage (Pastor and Stambaugh 2000; prior with eta = 1)
+# --------------------------------------------------------------------------
+def level_shrinkage_factor(root_expected_sr2, n_assets, n_obs, freq=FREQ_DAILY):
+    """Posterior scaling ``1 / (1 + gamma)`` of the unshrunk SDF under the eta = 1 prior.
+
+    With ``mu ~ N(0, c Sigma)`` the expected maximal squared Sharpe ratio is
+    ``freq * N * c``, so ``c = x^2 / (freq * N)`` for a prior root expected SR^2
+    ``x`` (the x-axis of Fig. 4a), and the posterior mean of ``mu`` is the
+    sample mean scaled by ``1 / (1 + gamma)`` with ``gamma = 1 / (c T)`` and
+    ``T`` the number of observations. ``gamma`` here is dimensionless, unlike
+    the eigenvalue-scale L2 penalty of the eta = 2 prior. ``n_obs`` should be
+    the size of the sample the coefficients are estimated on.
+    """
+    x = np.asarray(root_expected_sr2, dtype=float)
+    return 1.0 / (1.0 + freq * n_assets / (x**2 * n_obs))
+
+
+def cross_validate_level_shrinkage(returns, x_grid, kfold=DEFAULT_KFOLD, freq=FREQ_DAILY):
+    """CV of level-only shrinkage ``b = s(x) * X^-1 y`` over a prior ``x`` grid.
+
+    ``x_grid`` is the prior root expected SR^2 (the x-axis of Fig. 4a);
+    ``s(x)`` comes from :func:`level_shrinkage_factor`, evaluated with each
+    fold's training sample size. Returns ``(oos_r2, oos_r2_se)``.
+    """
+    returns = np.asarray(returns, dtype=float)
+    n_obs, n_assets = returns.shape
+    moments = _fold_moments(returns, contiguous_folds(n_obs, kfold))
+    oos = np.empty((len(x_grid), kfold))
+    for k, m in enumerate(moments):
+        unshrunk = np.linalg.solve(m["train_cov"], m["train_mean"])
+        n_train = n_obs - len(m["test_returns"])
+        for i, x in enumerate(x_grid):
+            b = level_shrinkage_factor(x, n_assets, n_train, freq) * unshrunk
+            oos[i, k] = cross_sectional_r2(m["test_cov"] @ b, m["test_mean"])
+    return oos.mean(axis=1), oos.std(axis=1, ddof=0) / np.sqrt(kfold)

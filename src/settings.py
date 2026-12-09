@@ -273,9 +273,17 @@ def config(
             default_value = cast(default_value)
         return default_value
 
-    # 4. Use the default value provided in the local file. Error if not found
+    # 4. Use the default value provided in the local file. Error if not found.
+    # Only pass the arguments that were given: decouple treats an explicit
+    # cast=None as a function to call, so passing it raised even when a default
+    # was given.
+    kwargs = {}
+    if default is not None:
+        kwargs["default"] = default
+    if cast is not None:
+        kwargs["cast"] = cast
     try:
-        return _config(var_name, default=default, cast=cast)
+        return _config(var_name, **kwargs)
     except Exception as e:
         raise ValueError(
             f"Configuration variable '{var_name}' is not defined. "

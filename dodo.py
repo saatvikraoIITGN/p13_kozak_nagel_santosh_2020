@@ -311,6 +311,67 @@ def task_build_chartbook_site():
     }
 
 
+def task_replication_table_1():
+    """Replicate Table 1 and the shrinkage path on the authors' portfolios"""
+    names = [
+        "table_1b_replication.csv",
+        "table_1b_replication.tex",
+        "replication_figure_checks.csv",
+        "replication_figure_checks.tex",
+        "shrinkage_path_l2.csv",
+        "fig3_dual_penalty_oos_r2.png",
+        "fig4a_l2_model_selection.png",
+        "fig4b_sparsity.png",
+        "fig_oos_sharpe_l2.png",
+    ]
+    return {
+        "actions": ["python ./src/replicate_table_1.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/replicate_table_1.py",
+            "./src/scs_estimator.py",
+            "./src/replication_tolerances.py",
+            "./src/paper_values.py",
+            # the authors' posted portfolios, downloaded by `doit pull:kozak`
+            DATA_DIR / KOZAK_DIR_NAME / "managed_portfolios_anom_d_50.csv",
+        ],
+        "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
+def task_data_validation():
+    """Run the CRSP data validation checks and write tables/figure to OUTPUT_DIR"""
+    names = [
+        "validation_results.csv",
+        "validation_results.tex",
+        "validation_sample_attrition.csv",
+        "validation_sample_attrition.tex",
+        "validation_monthly_counts.csv",
+        "validation_market_return_monthly.csv",
+        "validation_figure_caption.tex",
+        "validation_eligible_stocks.png",
+    ]
+    # Every daily CRSP year in the intended sample, so re-pulling any year reruns the checks.
+    year_files = [
+        DATA_DIR / "CRSP_daily" / f"CRSP_daily_{year}.parquet"
+        for year in range(config("START_DATE").year, config("END_DATE").year + 1)
+    ]
+    return {
+        "actions": ["python ./src/calc_data_validation.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/calc_data_validation.py",
+            "./src/validation_tolerances.py",
+            DATA_DIR / CRSP_DAILY_MANIFEST_FILE,
+            DATA_DIR / CRSP_DSI_FILE,
+            *year_files,
+        ],
+        "task_dep": ["pull:crsp_daily"],
+        "clean": True,
+    }
+
+
 def task_publish_site():
     """Publish the built ChartBook site to the gh-pages branch (GitHub Pages)"""
     return {

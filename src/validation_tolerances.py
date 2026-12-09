@@ -15,6 +15,20 @@ Checks (agreed with the instructor, see README "Data validation"):
 4. The paper's market-cap filter removes a stable share of stocks each month.
 5. Our portfolio returns vs the authors' posted portfolios (SCS repo) over
    their common sample.
+
+Changes made after seeing preliminary results (documented for transparency)
+---------------------------------------------------------------------------
+After a first partial run (1970-1973 data) the market-return and size-filter
+checks were scoped to start at the paper's sample (November 1973,
+``PAPER_ANOMALY_START``) instead of the start of the pulled data. Reason: NASDAQ
+stocks enter CRSP in December 1972, which roughly doubles the stock count and
+moves the share removed by the size filter by 10.8 points in one month, a known
+coverage break outside the sample the portfolios use. NO THRESHOLD in this file
+was changed. The full-sample worst-month market-return gap is still reported
+(``max_abs_diff_all``). Later review (PR #40) also made the checks use the
+intended sample from ``settings.py`` rather than the data's own first and last
+dates, and added an independent NYSE-calendar check for the days after the
+CRSP index ends (``crsp.dsi`` stops in 2024).
 """
 
 from dataclasses import dataclass

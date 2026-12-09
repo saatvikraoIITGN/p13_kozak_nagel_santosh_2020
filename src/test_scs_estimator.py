@@ -211,6 +211,40 @@ def test_reference_data_reproduces_table_1a_kappa_and_top_factor():
     assert est.coefficients["abs_t"].iloc[0] == pytest.approx(3.53, abs=0.1)
 
 
+# ---- level shrinkage and selection order -----------------------------------
+def test_level_shrinkage_factor_limits_and_formula():
+    f = se.level_shrinkage_factor
+    assert f(1e-6, 50, 10_000) == pytest.approx(0.0, abs=1e-6)  # tiny prior -> shrink to zero
+    assert f(1e6, 50, 10_000) == pytest.approx(1.0, abs=1e-6)  # huge prior -> no shrinkage
+    x, n_assets, n_obs, freq = 0.5, 50, 10_000, 252
+    assert f(x, n_assets, n_obs, freq) == pytest.approx(1 / (1 + freq * n_assets / (x**2 * n_obs)))
+    assert np.all(np.diff(f(np.array([0.1, 0.5, 2.0]), 50, 10_000)) > 0)  # more prior -> less shrinkage
+
+
+def test_level_shrinkage_cv_is_near_zero_for_tiny_prior_and_never_beats_the_signal():
+    returns, _, _ = simulate(signal=[800, -600, 0, 0, 300, 0])
+    grid = np.array([1e-4, 0.3, 3.0])
+    oos, oos_se = se.cross_validate_level_shrinkage(returns, grid, kfold=3)
+    assert oos.shape == oos_se.shape == (3,)
+    assert abs(oos[0]) < 1e-3  # b -> 0
+    # level shrinkage cannot reweight factors, so it does worse than the L2 estimator's best
+    l2 = se.cross_validate_l2(returns, np.logspace(1, -2, 30), kfold=3)
+    assert oos.max() <= l2.oos_r2.max() + 1e-9
+
+
+def test_selection_order_follows_the_largest_means_when_covariance_is_identity():
+    mean = np.array([0.05, -0.4, 0.2, 0.0, 0.3])
+    order = se.l1l2_selection_order(np.eye(5), mean, 0.01)
+    assert order[:3] == [1, 4, 2]  # |mean| order: 0.4, 0.3, 0.2
+
+
+def test_l1l2_cv_returns_a_sharpe_surface_of_matching_shape():
+    returns, _, _ = simulate(signal=[800, -600, 0, 0, 300, 0])
+    result = se.cross_validate_l1l2(returns, np.array([1.0, 0.1]), n_nonzero=[1, 3, 6], kfold=3)
+    assert result.oos_sharpe.shape == result.oos_r2.shape == (2, 3)
+    assert np.isfinite(result.oos_sharpe).all()
+
+
 def test_estimate_l2_table_drops_dates_with_a_missing_market_return_instead_of_failing():
     returns, _, _ = simulate(n_obs=900, signal=[800, -600, 0, 0, 300, 0])
     rng = np.random.default_rng(1)
