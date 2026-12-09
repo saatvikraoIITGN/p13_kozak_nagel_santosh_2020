@@ -79,12 +79,37 @@ posted portfolios. They skip if `_data/kozak` is empty; run `uv run doit pull:ko
 `REQUIRE_REFERENCE_DATA=1`, which turns a missing file into a test failure
 instead of a skip. Tests that need WRDS data are always skipped in CI.
 
-You can build the documentation with:
+#### ChartBook site
+
+Build the ChartBook site (into `docs/`) with:
+```bash
+uv run doit build_chartbook_site
 ```
-rm ./src/.pytest_cache/README.md
-jupyter-book build -W ./
+This first builds every dataframe, chart and notebook registered in
+`chartbook.toml`, then the site, and needs no WRDS access for the parts built
+from the authors' public data. Open `docs/index.html` to view it.
+
+On a fresh clone ChartBook prints a warning that the folder "is not a pipeline
+you trust". It is harmless here: an untrusted build renders every page, and
+trusting the folder (`chartbook trust`) only adds a link to your local copy of
+the site, so no `chartbook trust` step is needed.
+
+#### Publishing the site (GitHub Pages)
+
+The published site is built locally and pushed to the `gh-pages` branch, which
+GitHub Pages serves. It is not built in CI because most of it (the update, the
+extension, the own-build portfolios and the data validation) needs WRDS data.
+After the full pipeline has run, publish with:
+```bash
+uv run doit publish_site
 ```
-Use `del` instead of rm on Windows
+This rebuilds the site, then commits `docs/` to `gh-pages` with a
+`source_commit.txt` recording the commit of `main` it was built from. Run it
+from a clean, up-to-date `main`. Plain `doit` never publishes.
+
+When `main` moves past the published commit, the "Site freshness reminder"
+workflow opens an issue titled "Site is out of date: run doit publish_site",
+and closes it once the site is published again.
 
 
 #### Setting Environment Variables

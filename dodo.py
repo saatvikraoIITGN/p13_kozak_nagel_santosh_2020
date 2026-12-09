@@ -228,6 +228,7 @@ def task_run_notebooks():
             "task_dep": ["pull:kozak"],
             "targets": [
                 OUTPUT_DIR / f"{notebook_name}.html",
+                OUTPUT_DIR / f"{notebook_name}.ipynb",
                 *notebook_tasks[notebook]["targets"],
             ],
             "clean": True,
@@ -239,6 +240,26 @@ sphinx_targets = [
 ]
 
 
+def chartbook_output_files(manifest="./chartbook.toml"):
+    """Files in OUTPUT_DIR that chartbook.toml registers (dataframes, charts, notebooks).
+
+    The site task depends on all of them, so `doit` always builds every
+    registered output before the site; otherwise the site can be built first
+    and show an entry as "not built".
+    """
+    import tomllib
+
+    with open(manifest, "rb") as handle:
+        entries = tomllib.load(handle)
+    files = []
+    for section in ("dataframes", "charts", "notebooks"):
+        for entry in entries.get(section, {}).values():
+            path = Path(entry.get("path", ""))
+            if path.parts[:1] == ("_output",):
+                files.append(OUTPUT_DIR / path.name)
+    return files
+
+
 def task_build_chartbook_site():
     """Compile Sphinx Docs"""
     notebook_scripts = [
@@ -248,17 +269,8 @@ def task_build_chartbook_site():
     file_dep = [
         "./README.md",
         "./chartbook.toml",
-        *[
-            OUTPUT_DIR / f"{name}.parquet"
-            for name in [
-                "table_3a_comparison",
-                "table_3b_comparison",
-                "table_4_wfr80",
-                "table_4_anom50inter",
-                "anomaly50_validation",
-            ]
-        ],
         *notebook_scripts,
+        *chartbook_output_files(),
     ]
 
     return {
@@ -272,6 +284,16 @@ def task_build_chartbook_site():
             "report_own_results",
         ],
         "clean": True,
+    }
+
+
+def task_publish_site():
+    """Publish the built ChartBook site to the gh-pages branch (GitHub Pages)"""
+    return {
+        "actions": ["python ./src/publish_site.py"],
+        "task_dep": ["build_chartbook_site"],
+        "uptodate": [False],  # publishing is an explicit action: always run when asked
+        "verbosity": 2,
     }
 
 
@@ -834,3 +856,12 @@ def task_report_own_results():
             OUTPUT_DIR / "anomaly50_validation.tex",
         ],
     }
+
+
+# `doit` with no arguments runs every task except publish_site, which pushes to
+# GitHub and must only run when asked for by name (`doit publish_site`).
+DOIT_CONFIG["default_tasks"] = [
+    name[len("task_") :]
+    for name, value in list(globals().items())
+    if name.startswith("task_") and callable(value) and name != "task_publish_site"
+]
