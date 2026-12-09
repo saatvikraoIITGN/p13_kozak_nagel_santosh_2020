@@ -42,7 +42,7 @@ from wrds_outputs import (
 
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
 DATA_DIR = Path(config("DATA_DIR"))
-WRDS_USERNAME = config("WRDS_USERNAME")
+WRDS_USERNAME = config("WRDS_USERNAME", default="", cast=str)
 # START_DATE = config("START_DATE")
 # END_DATE = config("END_DATE")
 

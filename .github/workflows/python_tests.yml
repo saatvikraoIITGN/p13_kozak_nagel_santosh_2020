@@ -1,6 +1,17 @@
 name: Python application test
 
-on: [push, pull_request]
+# Run once per change: on pull requests, and on pushes to main (merges).
+# Pushing to a PR branch triggers only the pull_request run, not a second
+# push run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the older, still-running test run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -8,29 +19,38 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    - name: Set up Python
-      uses: actions/setup-python@v4
+
+    # uv installs the Python version in .python-version and caches downloaded
+    # packages between runs, keyed on uv.lock.
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v6
       with:
-        python-version: '3.10'
-    - name: Cache Python environment
-      id: cache-python-env
-      uses: actions/cache@v3
+        enable-cache: true
+        cache-dependency-glob: uv.lock
+
+    # --locked fails if uv.lock is out of date with pyproject.toml, so CI always
+    # tests exactly the committed, fully pinned environment.
+    - name: Install the environment
+      run: uv sync --locked
+
+    # The authors' posted portfolios (github.com/serhiykozak/SCS) are public,
+    # so CI downloads them and runs the replication tests against them. WRDS
+    # data needs credentials and is never pulled here; those tests skip.
+    - name: Cache the authors' reference data
+      id: cache-reference-data
+      uses: actions/cache@v4
       with:
-        path: .venv
-        key: ${{ runner.os }}-venv-${{ hashFiles('**/requirements.txt', '**/.python-version') }}
-        restore-keys: |
-          ${{ runner.os }}-venv-
-    - name: Install Python environment
-      if: steps.cache-python-env.outputs.cache-hit != 'true'
-      run: |
-        python -m venv .venv
-        source .venv/bin/activate
-        pip install -r requirements.txt
+        path: _data/kozak
+        key: kozak-data-${{ hashFiles('src/pull_kozak_data.py') }}
+
+    - name: Download the authors' reference data
+      if: steps.cache-reference-data.outputs.cache-hit != 'true'
+      run: uv run --locked python src/pull_kozak_data.py
+
+    # REQUIRE_REFERENCE_DATA=1 makes a test marked reference_data fail, not
+    # skip, if its file is missing, so the replication checks cannot be
+    # skipped silently. -rs lists every skipped test (and why) in the log.
     - name: Test with pytest
       env:
-        MPLBACKEND: Agg
-        OPENBLAS_NUM_THREADS: '1'
-      run: |
-        source .venv/bin/activate
-        doit pull:kozak
-        pytest
+        REQUIRE_REFERENCE_DATA: "1"
+      run: uv run --locked pytest -rs
