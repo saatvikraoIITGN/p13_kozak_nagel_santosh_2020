@@ -187,14 +187,17 @@ the report's Data Validation section with a pass or fail:
 |---|---|---|
 | Market return from CRSP stock data versus CRSP's published value-weighted return (`crsp.dsi`, monthly) | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
 | No missing trading days, especially in March 2020 | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
-| Long-short portfolio weights net to zero | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| Long-short portfolio weights net to zero | `src/calc_data_validation.py` (`check_net_zero_weights`): implemented and unit-tested, **not yet run on the real portfolio weights** | `test_calc_data_validation.py` |
 | The 0.01% market-cap filter, with the share of stocks it removes each month | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
 | Our 50 anomaly portfolios versus the authors' posted portfolios (correlation per anomaly) | `src/validate_anomaly50.py` | `test_compare_with_posted.py` |
 | Deliverables: observations remaining after each filter (table), eligible stocks over time (figure) | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
 
 The unit tests check that each validation computes what it should on small
-hand-built cases; the checks themselves run on the real data in the pipeline
-(`doit`), because they need WRDS data. The CRSP index (`crsp.dsi`) ends on
+hand-built cases. Every check except the net-zero-weights check also runs on
+the real data in the pipeline (`doit`, tasks `data_validation` and
+`validate_anomaly50`), because they need WRDS data. Not yet implemented: a
+gross-exposure check on the weights, and the tracking error (not only the
+correlation) against the authors' portfolios (issue #12). The CRSP index (`crsp.dsi`) ends on
 2024-12-31 (issue #39), so the market-return check cannot cover 2025; the
 trading-day check uses the NYSE calendar for dates after that.
 
