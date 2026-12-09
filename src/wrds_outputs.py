@@ -22,6 +22,12 @@ CRSP_DSI_FILE = "CRSP_dsi.parquet"
 # Authors' posted data (github.com/serhiykozak/SCS), stored in KOZAK_DIR_NAME.
 KOZAK_DIR_NAME = "kozak"
 
+# Daily Fama-French factors from WRDS (ff.factors_daily): market excess return, SMB, HML, RF, UMD.
+FF_DAILY_FILE = "FF_factors_daily.parquet"
+
+# Daily Fama-French five factors plus momentum from WRDS (ff.fivefactors_daily).
+FF5_DAILY_FILE = "FF5_factors_daily.parquet"
+
 # Pulls for the own-build anomaly characteristics (issues #17, #18, #47).
 COMPUSTAT_ANNUAL_ANOMALY_FILE = "Compustat_annual_anomalies.parquet"
 COMPUSTAT_QUARTERLY_ANOMALY_FILE = "Compustat_quarterly_anomalies.parquet"
