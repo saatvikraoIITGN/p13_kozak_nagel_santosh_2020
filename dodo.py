@@ -430,7 +430,7 @@ def task_pull_ff_daily():
 
 
 def task_update_through_2025():
-    """Update: re-estimate Tables 1 and 4 on the own-build portfolios through 2024"""
+    """Update: re-estimate Tables 1 and 4 on the own-build portfolios through 2025"""
     names = [
         "update_table_4.csv", "update_table_4.tex", "update_table_1.tex",
         "update_table_1_summary.csv", "update_table_1_top_factors.csv", "update_summary.txt",

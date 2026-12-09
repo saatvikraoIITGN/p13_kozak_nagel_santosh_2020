@@ -24,7 +24,7 @@
 #    largest SDF factors compared with Table 1(a) of the paper.
 #
 # The report and the ChartBook site cover the rest: our rebuilt portfolios,
-# the update through 2024, and the fixed-vs-rolling extension.
+# the update through 2025, and the fixed-vs-rolling extension.
 
 # %%
 import matplotlib.pyplot as plt

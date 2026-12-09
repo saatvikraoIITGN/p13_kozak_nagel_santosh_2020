@@ -1,4 +1,4 @@
-"""Tests for the update through 2024, on synthetic data and with generated text checked."""
+"""Tests for the update through 2025, on synthetic data and with generated text checked."""
 
 import numpy as np
 import pandas as pd
@@ -69,19 +69,19 @@ def test_the_verdict_wording_follows_the_sign_and_the_t_statistic(alpha, t, word
 def fake_t4(after_capm=(12.0, 7.0), pc_after=1.6, char_after=7.8):
     rows = []
     for period, alpha_by in [("2005-2017 (paper)", {"CAPM": (14.0, 5.0), "FF 6-factor": (7.0, 4.0), "Char.-sparse": (9.0, 4.0), "PC-sparse": (4.0, 2.0)}),
-                             ("2018-2024 (after)", {"CAPM": after_capm, "FF 6-factor": (7.0, 3.5), "Char.-sparse": (char_after, 4.0), "PC-sparse": (pc_after, 1.7)})]:
+                             ("2018-2025 (after)", {"CAPM": after_capm, "FF 6-factor": (7.0, 3.5), "Char.-sparse": (char_after, 4.0), "PC-sparse": (pc_after, 1.7)})]:
         for bench, (a, e) in alpha_by.items():
             rows.append({"period": period, "benchmark": bench, "alpha": a, "se": e, "t_stat": a / e, "n_days": 100})
     return pd.DataFrame(rows)
 
 
 def test_the_summary_text_changes_with_the_numbers_it_describes():
-    summaries = pd.DataFrame({"sample": ["1973-2017", "1973-2024"], "days": [1, 2], "kappa": [0.31, 0.36], "peak_oos_r2": [0.30, 0.39]})
-    tops = pd.DataFrame({"sample": ["1973-2017"] * 2 + ["1973-2024"] * 2, "portfolio": ["a", "b", "a", "c"]})
+    summaries = pd.DataFrame({"sample": ["1973-2017", "1973-2025"], "days": [1, 2], "kappa": [0.31, 0.36], "peak_oos_r2": [0.30, 0.39]})
+    tops = pd.DataFrame({"sample": ["1973-2017"] * 2 + ["1973-2025"] * 2, "portfolio": ["a", "b", "a", "c"]})
     significant = up.update_summary(fake_t4(after_capm=(12.0, 3.0)), summaries, tops)
     weak = up.update_summary(fake_t4(after_capm=(12.0, 7.0)), summaries, tops)
-    assert "positive and statistically significant" in significant.split("2018-2024")[1][:120]
-    assert "not statistically distinguishable" in weak.split("2018-2024")[1][:160]
+    assert "positive and statistically significant" in significant.split("2018-2025")[1][:120]
+    assert "not statistically distinguishable" in weak.split("2018-2025")[1][:160]
     assert "is smaller than the characteristic-sparse" in weak
     reversed_order = up.update_summary(fake_t4(pc_after=9.0, char_after=2.0), summaries, tops)
     assert "is not smaller than the characteristic-sparse" in reversed_order

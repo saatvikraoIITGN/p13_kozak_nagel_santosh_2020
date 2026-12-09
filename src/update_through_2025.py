@@ -1,4 +1,4 @@
-"""The update: re-estimate the paper's results with data through 2024.
+"""The update: re-estimate the paper's results with data through 2025.
 
 Uses the own-build returns table (``own_build.py``; the 35 portfolios built so far,
 not the authors' 50) and the daily Fama-French five factors from WRDS, because the
@@ -6,9 +6,9 @@ authors' posted data end in 2017. Two exhibits:
 
 - **Table 4, extended.** The estimation sample is unchanged (data through 2004), and
   the withheld sample is split into the paper's 2005-2017 window, the years after it
-  (2018-2024), and the whole of 2005-2024, so one can see whether the out-of-sample
+  (2018-2025), and the whole of 2005-2025, so one can see whether the out-of-sample
   alpha of the MVE portfolio survives now that the original withheld sample is history.
-- **Table 1, re-estimated.** The L2 SDF on 1973-2017 and on 1973-2024, with the largest
+- **Table 1, re-estimated.** The L2 SDF on 1973-2017 and on 1973-2025, with the largest
   coefficients by absolute t-statistic, the cross-validated kappa and the peak
   out-of-sample R^2, to see whether the same anomalies and the same shrinkage still carry
   the SDF.
@@ -28,10 +28,10 @@ from returns_table import complete_cases
 TRAIN_END = "2004-12-31"
 PERIODS = [
     ("2005-2017 (the paper's withheld sample)", "2005-01-01", "2017-12-31"),
-    ("2018-2024 (after the paper)", "2018-01-01", "2024-12-31"),
-    ("2005-2024 (whole withheld sample)", "2005-01-01", "2024-12-31"),
+    ("2018-2025 (after the paper)", "2018-01-01", "2025-12-31"),
+    ("2005-2025 (whole withheld sample)", "2005-01-01", "2025-12-31"),
 ]
-SAMPLES = [("1973-2017", "1973-11-01", "2017-12-31"), ("1973-2024", "1973-11-01", "2024-12-31")]
+SAMPLES = [("1973-2017", "1973-11-01", "2017-12-31"), ("1973-2025", "1973-11-01", "2025-12-31")]
 T_CRITICAL = 2.0  # |t| above this is called significant (about 5%)
 
 
@@ -64,7 +64,7 @@ def re_estimate(table, samples=SAMPLES, n_top=11):
     return pd.DataFrame(summaries), pd.concat(tops, ignore_index=True)
 
 
-def top_factor_overlap(tops, first="1973-2017", second="1973-2024"):
+def top_factor_overlap(tops, first="1973-2017", second="1973-2025"):
     """How many of the largest factors (by |t|) in the first sample are also among the second's."""
     a = set(tops.loc[tops["sample"] == first, "portfolio"])
     b = set(tops.loc[tops["sample"] == second, "portfolio"])
@@ -80,7 +80,7 @@ def _verdict(alpha, t_stat):
 
 
 def _short(label):
-    """The leading years of a label, e.g. '2018-2024 (after the paper)' -> '2018-2024'."""
+    """The leading years of a label, e.g. '2018-2025 (after the paper)' -> '2018-2025'."""
     return label.split(" ")[0]
 
 
