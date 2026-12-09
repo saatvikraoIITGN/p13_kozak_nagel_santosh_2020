@@ -18,6 +18,8 @@
 %%   table_3a_replication.tex,
 %%   table_3b_replication.tex          Table 3 (issue #14)
 %%   table_4_replication.tex           src/table_4.py
+%%   table_4_wfr.tex, table_4_interactions.tex
+%%                                     Table 4 rows 2-3 (issue #14)
 %%   validation_*.tex/.png             data validation (issue #12)
 %%   own_build_comparison.tex          own-build vs posted portfolios
 %%   update_table_4.tex, update_table_1.tex, update_summary.txt
@@ -179,6 +181,13 @@ efficient portfolio is measured over the withheld 2005--2017 sample against
 four benchmarks.
 
 \inputifexists{\PathToOutput/table_4_replication.tex}
+
+The paper's other two rows use the WRDS financial-ratio portfolios and the
+interaction portfolios, which the authors do not post; we run the same test on
+our own builds of those portfolios.
+
+\inputifexists{\PathToOutput/table_4_wfr.tex}
+\inputifexists{\PathToOutput/table_4_interactions.tex}
 
 \section{Update}
 The authors' posted data end in 2017, so the update uses our rebuilt
