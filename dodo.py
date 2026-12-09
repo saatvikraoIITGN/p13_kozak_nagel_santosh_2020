@@ -189,7 +189,17 @@ def task_pull():
 
 ## Notebooks registered here are executed and exported to OUTPUT_DIR.
 ## Format: "name.ipynb.py": {"path": ..., "file_dep": [...], "targets": [...]}
-notebook_tasks = {}
+notebook_tasks = {
+    "01_tour.ipynb.py": {
+        "path": "./src/01_tour.ipynb.py",
+        "file_dep": [
+            "./src/table_1a.py",
+            "./src/scs_estimator.py",
+            DATA_DIR / KOZAK_DIR_NAME / "managed_portfolios_anom_d_50.csv",
+        ],
+        "targets": [],
+    },
+}
 
 
 # fmt: off
@@ -215,6 +225,7 @@ def task_run_notebooks():
                 pyfile_path,
                 *notebook_tasks[notebook]["file_dep"],
             ],
+            "task_dep": ["pull:kozak"],
             "targets": [
                 OUTPUT_DIR / f"{notebook_name}.html",
                 *notebook_tasks[notebook]["targets"],
@@ -334,6 +345,27 @@ def task_update_through_2025():
     }
 
 
+def task_replication_table_1a():
+    """Replicate Table 1(a) on the authors' portfolios and write it for the report"""
+    return {
+        "actions": ["python ./src/report_table_1a.py"],
+        "targets": [
+            OUTPUT_DIR / "table_1a_replication.tex",
+            OUTPUT_DIR / "table_1a_replication.parquet",
+        ],
+        "file_dep": [
+            "./src/report_table_1a.py",
+            "./src/table_1a.py",
+            "./src/scs_estimator.py",
+            "./src/paper_values.py",
+            "./src/replication_tolerances.py",
+            DATA_DIR / KOZAK_DIR_NAME / "managed_portfolios_anom_d_50.csv",
+        ],
+        "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
@@ -355,6 +387,7 @@ def task_compile_latex_docs():
             OUTPUT_DIR / f"paper_table_{t}.tex"
             for t in ("1a", "1b", "3a", "3b", "4")
         ],
+        OUTPUT_DIR / "table_1a_replication.tex",
         # Add generated tables/figures from OUTPUT_DIR here so doit builds
         # them before the report. The report typesets a placeholder for any
         # missing input instead of failing.
@@ -362,7 +395,7 @@ def task_compile_latex_docs():
     targets = ["./reports/report.pdf"]
 
     return {
-        "task_dep": ["paper_tables", "report_own_results"],
+        "task_dep": ["paper_tables", "replication_table_1a", "report_own_results"],
         "actions": [
             "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",
             "latexmk -xelatex -halt-on-error -c -cd ./reports/report.tex",
