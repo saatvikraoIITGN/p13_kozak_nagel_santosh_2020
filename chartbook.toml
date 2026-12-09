@@ -1,23 +1,70 @@
 [project]
 name = "P13 Shrinking the Cross-Section"
-description = "Replication of Shrinking the Cross-Section"
+description = "Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'."
 maintainer = "Saatvik Rao"
-contributors = ["Saatvik Rao"]
+contributors = ["Saatvik Rao", "Lena Nezamzadeh", "Jake Schulgasser", "cekimov"]
 os_compatibility = ["Windows", "Linux", "macOS"]
 build = """
-module load anaconda3/3.11.4 TeXLive/2023
 doit
 """
 
-[notebooks]
+[notebooks.01_tour]
+description = "Tour of the authors' 50 anomaly portfolios, the cross-validated shrinkage choice, and the Table 1(a) comparison with the paper."
+path = "_output/01_tour.ipynb"
 
+[dataframes.table_1a_replication]
+name = "Table 1(a) replication"
+description = "The paper's eleven largest SDF coefficients (b, |t|) next to our estimates on the authors' posted daily portfolios, with the pre-set tolerance check per row."
+sources = ["Kozak, Nagel, and Santosh (2020) posted data (github.com/serhiykozak/SCS)", "Kozak, Nagel, and Santosh (2020), Table 1(a)"]
+providers = ["Serhiy Kozak (GitHub)", "Journal of Financial Economics"]
+provider_links = ["https://github.com/serhiykozak/SCS", "https://doi.org/10.1016/j.jfineco.2019.06.008"]
+access_types = ["Public", "Public"]
+pull_method = "HTTPS download (src/pull_kozak_data.py); estimate in src/report_table_1a.py"
+tags = ["Replication", "Table 1"]
+path = "./_output/table_1a_replication.parquet"
+docs = "Built by `doit replication_table_1a` from `managed_portfolios_anom_d_50.csv`. Columns: paper_label, portfolio, coefficient_paper, coefficient_estimated, coefficient_abs_error, abs_t_paper, abs_t_estimated, abs_t_error, within_tolerance (REFERENCE tolerances in src/replication_tolerances.py, fixed before any result)."
 
+[dataframes.table_3a_comparison]
+name = "Table 3(a): Anomaly interactions"
+description = "Comparison of estimated and published SDF coefficients using 1,375 independently constructed portfolios."
+sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 3"]
+path = "./_output/table_3a_comparison.parquet"
 
+[dataframes.table_3b_comparison]
+name = "Table 3(b): Financial ratio interactions"
+description = "Comparison using 3,400 portfolios constructed from financial ratios and lagged returns."
+sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 3"]
+path = "./_output/table_3b_comparison.parquet"
 
+[dataframes.table_4_wfr80]
+name = "Table 4: WFR portfolios"
+description = "Out-of-sample alpha and standard error comparisons for 80 WFR portfolios."
+sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 4"]
+path = "./_output/table_4_wfr80.parquet"
 
+[dataframes.table_4_anom50inter]
+name = "Table 4: Anomaly interactions"
+description = "Out-of-sample alpha and standard error comparisons for 1,375 anomaly interaction portfolios."
+sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 4"]
+path = "./_output/table_4_anom50inter.parquet"
 
-[dataframes]
-
-
-[charts]
-
+[dataframes.anomaly50_validation]
+name = "Validation of 50 anomaly portfolios"
+description = "Daily return correlations and annualized mean return comparisons against the authors' posted portfolios."
+sources = ["CRSP", "Compustat", "Authors' posted returns"]
+providers = ["WRDS", "Serhiy Kozak (GitHub)"]
+access_types = ["Subscription", "Public"]
+tags = ["Validation", "Anomalies"]
+path = "./_output/anomaly50_validation.parquet"

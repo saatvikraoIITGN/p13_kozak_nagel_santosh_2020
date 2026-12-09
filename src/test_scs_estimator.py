@@ -1,16 +1,15 @@
 """Tests for the shrinkage estimator, using synthetic data with known answers."""
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
 
 import scs_estimator as se
-from returns_table import from_date_column
+from pull_kozak_data import ANOMALY_DAILY_FILE, kozak_dir
 from reference_portfolios import load_author_anomaly_portfolios
+from returns_table import from_date_column
 
-BENCHMARK_PATH = Path(__file__).resolve().parents[1] / "_data" / "managed_portfolios_anom_d_50.csv"
+BENCHMARK_PATH = kozak_dir() / ANOMALY_DAILY_FILE
 
 
 def simulate(n_obs=3000, n_assets=6, seed=0, signal=None):
@@ -203,7 +202,7 @@ def test_sparsity_grid_is_sorted_unique_and_bounded():
 
 
 # ---- real reference data ---------------------------------------------------
-@pytest.mark.skipif(not BENCHMARK_PATH.is_file(), reason="Needs the authors' CSV in _data.")
+@pytest.mark.reference_data(ANOMALY_DAILY_FILE)
 def test_reference_data_reproduces_table_1a_kappa_and_top_factor():
     table = from_date_column(load_author_anomaly_portfolios(BENCHMARK_PATH))
     est = se.estimate_l2_table(table)
