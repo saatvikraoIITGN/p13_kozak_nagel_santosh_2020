@@ -267,6 +267,27 @@ def task_paper_tables():
     }
 
 
+def task_replication_table_4():
+    """Replicate the first row of Table 4 (out-of-sample alpha) on the authors' portfolios"""
+    kozak = DATA_DIR / KOZAK_DIR_NAME
+    return {
+        "actions": ["python ./src/table_4.py"],
+        "targets": [OUTPUT_DIR / "table_4_replication.csv", OUTPUT_DIR / "table_4_replication.tex"],
+        "file_dep": [
+            "./src/table_4.py",
+            "./src/scs_estimator.py",
+            "./src/replication_tolerances.py",
+            "./src/paper_values.py",
+            # the authors' posted portfolios and the Fama-French files, from `doit pull:kozak`
+            kozak / "managed_portfolios_anom_d_50.csv",
+            kozak / "F-F_Research_Data_5_Factors_2x3_daily.csv",
+            kozak / "F-F_Momentum_Factor_daily.csv",
+        ],
+        "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
