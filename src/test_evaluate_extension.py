@@ -80,3 +80,16 @@ def test_empty_window_is_rejected():
 def test_default_windows_come_from_the_frozen_spec():
     assert list(ev.windows()) == ["covid", "pre_covid", "post_covid"]
     assert ev.windows()["covid"] == (EXTENSION.covid_start, EXTENSION.covid_end)
+
+
+def test_bootstrap_works_on_windows_shorter_than_the_block_size():
+    result = wf.walk_forward(world(), WF_SPEC)
+    first_days = result.oos_returns.index[:15]  # fewer than the 21-day block
+    spec = dataclasses.replace(SPEC, covid_start=first_days[0].to_pydatetime(), covid_end=first_days[-1].to_pydatetime())
+    out = ev.bootstrap_differences(result, "covid", spec, draws=30)
+    assert np.isfinite([out["r2_diff_p05"], out["sharpe_diff_p95"]]).all()
+    assert 0 <= out["share_rolling_better_sharpe"] <= 1
+    one_day = result.oos_returns.index[:1]
+    short = dataclasses.replace(spec, covid_start=one_day[0].to_pydatetime(), covid_end=one_day[0].to_pydatetime())
+    with pytest.raises(ValueError, match="no out-of-sample days"):
+        ev.evaluate(result, short)

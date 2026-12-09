@@ -104,13 +104,17 @@ def bootstrap_differences(result, window, spec=EXTENSION, candidate="rolling", r
     """Paired moving-block bootstrap of candidate-minus-reference differences in one window.
 
     Returns the share of draws in which the candidate is better and the 5th/95th
-    percentiles of each difference.
+    percentiles of each difference. Windows shorter than four blocks use a shorter block
+    (``n // 4`` days, at least 1), so any window the evaluation accepts can be bootstrapped.
     """
     start, end = windows(spec)[window]
     returns, residuals = _slice(result, start, end)
     p = returns[[candidate, reference]].to_numpy()
     r = residuals.to_numpy()
     n = len(p)
+    # A window shorter than a few blocks cannot be resampled in 21-day blocks; shrink the block so
+    # that there are at least four per window (a one-day block, i.e. an ordinary bootstrap, at the least).
+    block = max(1, min(block, n // 4))
     rng = np.random.default_rng(seed)
     n_blocks = int(np.ceil(n / block))
     r2_diff, sharpe_diff = np.empty(draws), np.empty(draws)
