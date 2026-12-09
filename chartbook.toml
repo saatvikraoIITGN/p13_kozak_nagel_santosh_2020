@@ -21,3 +21,48 @@ doit
 
 [charts]
 
+
+[dataframes.table_3a_comparison]
+name = "Table 3(a): Anomaly interactions"
+description = "Comparison of estimated and published SDF coefficients using 1,375 independently constructed portfolios."
+sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 3"]
+path = "./_output/table_3a_comparison.parquet"
+
+[dataframes.table_3b_comparison]
+name = "Table 3(b): Financial ratio interactions"
+description = "Comparison using 3,400 portfolios constructed from financial ratios and lagged returns."
+sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 3"]
+path = "./_output/table_3b_comparison.parquet"
+
+[dataframes.table_4_wfr80]
+name = "Table 4: WFR portfolios"
+description = "Out-of-sample alpha and standard error comparisons for 80 WFR portfolios."
+sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 4"]
+path = "./_output/table_4_wfr80.parquet"
+
+[dataframes.table_4_anom50inter]
+name = "Table 4: Anomaly interactions"
+description = "Out-of-sample alpha and standard error comparisons for 1,375 anomaly interaction portfolios."
+sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 4"]
+path = "./_output/table_4_anom50inter.parquet"
+
+[dataframes.anomaly50_validation]
+name = "Validation of 50 anomaly portfolios"
+description = "Daily return correlations and annualized mean return comparisons against the authors' posted portfolios."
+sources = ["CRSP", "Compustat", "Authors' posted returns"]
+providers = ["WRDS", "Serhiy Kozak (GitHub)"]
+access_types = ["Subscription", "Public"]
+tags = ["Validation", "Anomalies"]
+path = "./_output/anomaly50_validation.parquet"
