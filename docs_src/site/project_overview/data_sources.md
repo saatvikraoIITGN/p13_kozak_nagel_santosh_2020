@@ -2,17 +2,30 @@
 
 ## Overview
 
-Describe the datasets used in this project, how they are obtained, and any
-relevant licensing or access considerations.
+Raw data come from WRDS (CRSP and Compustat), which requires a WRDS account.
+As a replication benchmark we also use the portfolio data posted by the paper's
+first author. No raw data are stored in the repository; everything under
+`_data` is recreated by the pipeline.
 
 ## Datasets
 
 | Dataset | Source | Frequency | Description |
 |---------|--------|-----------|-------------|
-| *Example* | *FRED* | *Daily* | *Brief description* |
+| CRSP stock files (CIZ format) | WRDS | Monthly and daily | Returns, prices, shares, delisting returns |
+| CRSP/Compustat fundamentals and link table | WRDS | Annual and quarterly | Accounting characteristics used to form anomalies |
+| CRSP market and index returns | WRDS | Daily | Reconciliation target for data validation |
+| Fama-French factors | WRDS (`ff` library) | Daily and monthly | Benchmarks for Table 4 alphas |
+| Author anomaly portfolios | github.com/serhiykozak/SCS | Daily | Reference inputs for the Python port |
+
+## Sample windows
+
+- 50 anomaly portfolios: November 1973 to December 2017 in the paper.
+- WRDS financial-ratio portfolios: September 1964 to December 2017 in the paper.
+- The update extends both through the latest data available (`END_DATE` in
+  `src/settings.py`).
 
 ## Data Pipeline
 
-- How is the data pulled and stored?
-- What transformations are applied?
-- Where are the outputs saved?
+- `doit pull` fetches CRSP and Compustat from WRDS into `_data`.
+- Cleaning code produces tidy data; analysis code is kept in separate files.
+- Outputs (tables, figures, notebooks) are written to `_output`.
