@@ -90,11 +90,28 @@ def test_missing_returns_are_an_error_not_silently_dropped():
 def test_a_portfolio_without_coverage_in_a_year_is_named_in_the_outputs(tmp_path):
     table = world()
     table.loc["2007-01-01":, "r_a3"] = 0.0  # characteristic not computable in the last year
-    assert eo.coverage_gaps(table, SPEC) == {"a3": [2007]}
+    assert eo.coverage_gaps(table, SPEC) == {"a3": [("2007-01", "2007-12")]}
     _, _, _, _, summary = eo.build_extension_outputs(table, tmp_path, SPEC)
-    assert "a3 in 2007" in summary
-    assert "a3 in 2007" in (tmp_path / "extension_metrics.tex").read_text()
+    assert "a3 (2007-01 to 2007-12)" in summary
+    assert "a3 (2007-01 to 2007-12)" in (tmp_path / "extension_metrics.tex").read_text()
     assert eo.coverage_gaps(world(), SPEC) == {}
+
+
+def test_a_gap_that_starts_partway_through_a_year_is_caught():
+    """betaarb in 2025: returns in January, flat from February (Lena's case on #71)."""
+    table = world()
+    table.loc["2007-02-01":, "r_a3"] = 0.0
+    assert table.loc["2007", "r_a3"].std() > 0  # a year-level check would miss it
+    assert eo.coverage_gaps(table, SPEC) == {"a3": [("2007-02", "2007-12")]}
+
+
+def test_separate_gaps_are_reported_as_separate_ranges():
+    table = world()
+    table.loc["2006-03-01":"2006-04-30", "r_a1"] = 0.0
+    table.loc["2007-06-01":"2007-06-30", "r_a1"] = 0.0
+    gaps = eo.coverage_gaps(table, SPEC)
+    assert gaps == {"a1": [("2006-03", "2006-04"), ("2007-06", "2007-06")]}
+    assert eo._gap_text(gaps).endswith("a1 (2006-03 to 2006-04, 2007-06).")
 
 
 def test_the_sensitivity_set_is_the_35_anomalies_built_before_the_switch():

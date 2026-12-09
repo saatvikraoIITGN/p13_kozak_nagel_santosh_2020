@@ -94,26 +94,49 @@ def check_inputs(table, spec=EXTENSION):
 
 
 def coverage_gaps(table, spec=EXTENSION, tolerance=1e-12):
-    """Portfolios with no variation in a calendar year of the out-of-sample period.
+    """Months of the out-of-sample period in which a portfolio has no variation.
 
-    Returns ``{anomaly: [years]}``. A portfolio is flat in a year when its
-    characteristic cannot be computed then (all weights are zero), for example
-    because a data source ends before the sample does.
+    Returns ``{anomaly: [(first_month, last_month), ...]}`` with each run of
+    consecutive flat months as one ``"YYYY-MM"`` range. The check is monthly
+    because a gap can start partway through a year: a characteristic that
+    cannot be computed once a data source ends leaves its portfolio flat (all
+    weights zero) from that month on.
     """
     names = portfolio_columns(table)
     later = table.loc[table.index > pd.Timestamp(spec.baseline_train_end), names]
-    flat = later.groupby(later.index.year).std() <= tolerance
-    return {name[2:]: [int(y) for y in flat.index[flat[name]]] for name in names if flat[name].any()}
+    if later.empty:
+        return {}
+    months = later.index.to_period("M")
+    # a month with a single trading day has no standard deviation; treat it as covered
+    flat = (later.groupby(months).std() <= tolerance) & (later.groupby(months).count() > 1)
+    gaps = {}
+    for name in names:
+        flat_months = list(flat.index[flat[name]])
+        if not flat_months:
+            continue
+        runs, start, prev = [], flat_months[0], flat_months[0]
+        for month in flat_months[1:]:
+            if month != prev + 1:
+                runs.append((str(start), str(prev)))
+                start = month
+            prev = month
+        runs.append((str(start), str(prev)))
+        gaps[name[2:]] = runs
+    return gaps
 
 
 def _gap_text(gaps):
-    """Sentence naming portfolios without coverage in some out-of-sample years, or ''."""
+    """Sentence naming portfolios without coverage in some out-of-sample months, or ''."""
     if not gaps:
         return ""
-    parts = [f"{name} in {', '.join(str(y) for y in years)}" for name, years in gaps.items()]
+
+    def span(first, last):
+        return first if first == last else f"{first} to {last}"
+
+    parts = [f"{name} ({', '.join(span(a, b) for a, b in runs)})" for name, runs in gaps.items()]
     return (
         "Portfolios with no variation, because the characteristic cannot be computed there, "
-        "contribute nothing in those years: " + "; ".join(parts) + "."
+        "contribute nothing in those months: " + "; ".join(parts) + "."
     )
 
 
