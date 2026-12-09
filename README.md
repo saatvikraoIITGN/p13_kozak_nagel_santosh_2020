@@ -57,6 +57,13 @@ downloads the authors' posted portfolios and Fama-French files from
 github.com/serhiykozak/SCS and needs no credentials. Everything lands in the
 gitignored `_data` folder.
 
+To reproduce the FF25 warm-up without WRDS, run `doit ff25_warmup` from the
+repository root. It downloads the authors' reference data and writes Figure 2a,
+Figure 2b, and their Parquet data to `OUTPUT_DIR` (`_output` by default).
+The PNGs are used by the report and the HTML versions by ChartBook.
+Run `pytest src/test_ff25_warmup.py` after the download to check the figures
+against the paper using the project's reference tolerances.
+
 Finally, run the project tasks:
 ```bash
 uv run doit

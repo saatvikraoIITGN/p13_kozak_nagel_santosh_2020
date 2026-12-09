@@ -15,6 +15,8 @@ import shutil
 from os import environ
 from pathlib import Path
 
+from clean_ff25 import FF25_FACTORS, FF25_PORTFOLIOS
+from ff25_warmup import FIGURE_FORMATS, FIGURE_NAMES
 from settings import config
 from pull_kozak_data import KOZAK_OUTPUT_FILES
 from returns_table import returns_table_path
@@ -240,6 +242,27 @@ sphinx_targets = [
 ]
 
 
+def task_ff25_warmup():
+    """Generate Figure 2 and its numerical results using public reference data."""
+    return {
+        "actions": ["python ./src/ff25_warmup.py"],
+        "file_dep": [
+            DATA_DIR / KOZAK_DIR_NAME / FF25_PORTFOLIOS,
+            DATA_DIR / KOZAK_DIR_NAME / FF25_FACTORS,
+            "./src/clean_ff25.py",
+            "./src/ff25_warmup.py",
+            "./src/scs_estimator.py",
+            "./src/settings.py",
+        ],
+        "targets": [
+            OUTPUT_DIR / f"{name}.{extension}"
+            for name in FIGURE_NAMES
+            for extension in FIGURE_FORMATS
+        ],
+        "clean": True,
+    }
+
+
 def chartbook_output_files(manifest="./chartbook.toml"):
     """Files in OUTPUT_DIR that chartbook.toml registers (dataframes, charts, notebooks).
 
@@ -410,6 +433,7 @@ def task_compile_latex_docs():
             for t in ("1a", "1b", "3a", "3b", "4")
         ],
         OUTPUT_DIR / "table_1a_replication.tex",
+        *[OUTPUT_DIR / f"{name}.png" for name in FIGURE_NAMES],
         # Add generated tables/figures from OUTPUT_DIR here so doit builds
         # them before the report. The report typesets a placeholder for any
         # missing input instead of failing.
