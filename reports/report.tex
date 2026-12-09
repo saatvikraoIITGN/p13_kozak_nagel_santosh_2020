@@ -25,7 +25,8 @@
 %%   update_table_4.tex, update_table_1.tex, update_summary.txt
 %%                                     src/update_through_2025.py
 %%   extension_metrics.tex, extension_kappa_path.png,
-%%   extension_summary.txt             extension outputs (issue #60)
+%%   extension_summary.txt, extension_metrics_35.tex
+%%                                     extension outputs (issue #60, #71)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \documentclass[12pt]{article}
 \usepackage{my_article_header}
@@ -234,6 +235,14 @@ rolling choice moves during the COVID-19 crash relative to calm periods.}
 
 \paragraph{What the extension shows.}
 \inputifexists{\PathToOutput/extension_summary.txt}
+
+\paragraph{Sensitivity to the portfolio set.} The design first used the 35
+anomalies we had built at the time; once all 50 were built, the group switched
+to the full set (the reason is recorded in the README and in issue \#61). The
+same comparison on the 35 is shown below, so the reader can see whether the
+conclusion depends on that choice.
+
+\inputifexists{\PathToOutput/extension_metrics_35.tex}
 
 \section{Successes and Challenges}
 \paragraph{Successes.} The Python estimator reproduces the published Table 1(a)
