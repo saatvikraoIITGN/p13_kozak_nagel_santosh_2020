@@ -33,5 +33,24 @@ jobs:
     - name: Install the environment
       run: uv sync --locked
 
+    # The authors' posted portfolios (github.com/serhiykozak/SCS) are public,
+    # so CI downloads them and runs the replication tests against them. WRDS
+    # data needs credentials and is never pulled here; those tests skip.
+    - name: Cache the authors' reference data
+      id: cache-reference-data
+      uses: actions/cache@v4
+      with:
+        path: _data/kozak
+        key: kozak-data-${{ hashFiles('src/pull_kozak_data.py') }}
+
+    - name: Download the authors' reference data
+      if: steps.cache-reference-data.outputs.cache-hit != 'true'
+      run: uv run --locked python src/pull_kozak_data.py
+
+    # REQUIRE_REFERENCE_DATA=1 makes a test marked reference_data fail, not
+    # skip, if its file is missing, so the replication checks cannot be
+    # skipped silently. -rs lists every skipped test (and why) in the log.
     - name: Test with pytest
-      run: uv run --locked pytest
+      env:
+        REQUIRE_REFERENCE_DATA: "1"
+      run: uv run --locked pytest -rs

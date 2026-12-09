@@ -34,11 +34,13 @@ connection may prompt for your password if you have not configured local
 credentials. `.env` is ignored by Git. A clean clone can run the non-WRDS tests
 without credentials, but running the WRDS data-pull tasks requires WRDS access.
 
-To estimate Table 1(a) on the authors' daily anomaly portfolios, place
-[`managed_portfolios_anom_d_50.csv`](https://raw.githubusercontent.com/serhiykozak/SCS/master/Data/Instruments/managed_portfolios_anom_d_50.csv)
-in the ignored `_data` directory, then run:
+To estimate Table 1(a) on the authors' daily anomaly portfolios, first download
+the authors' posted files (including
+[`managed_portfolios_anom_d_50.csv`](https://raw.githubusercontent.com/serhiykozak/SCS/master/Data/Instruments/managed_portfolios_anom_d_50.csv))
+into the ignored `_data/kozak` directory, then run:
 ```bash
-python src/table_1a.py
+uv run doit pull:kozak
+uv run python src/table_1a.py
 ```
 The script reports the selected shrinkage parameter, the top factors, and a
 comparison with the published Table 1(a) values using the fixed `REFERENCE`
@@ -70,6 +72,12 @@ You can run the unit test, including doctests, with the following command:
 ```
 uv run pytest --doctest-modules
 ```
+
+Tests marked `reference_data` check the replication against the authors'
+posted portfolios. They skip if `_data/kozak` is empty; run `uv run doit pull:kozak`
+(no credentials needed) to enable them. CI downloads these files and sets
+`REQUIRE_REFERENCE_DATA=1`, which turns a missing file into a test failure
+instead of a skip. Tests that need WRDS data are always skipped in CI.
 
 You can build the documentation with:
 ```
