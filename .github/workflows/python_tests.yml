@@ -1,6 +1,17 @@
 name: Python application test
 
-on: [push, pull_request]
+# Run once per change: on pull requests, and on pushes to main (merges).
+# Pushing to a PR branch triggers only the pull_request run, not a second
+# push run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the older, still-running test run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -8,25 +19,19 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    - name: Set up Python
-      uses: actions/setup-python@v4
+
+    # uv installs the Python version in .python-version and caches downloaded
+    # packages between runs, keyed on uv.lock.
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v6
       with:
-        python-version: '3.10'
-    - name: Cache Python environment
-      id: cache-python-env
-      uses: actions/cache@v3
-      with:
-        path: .venv
-        key: ${{ runner.os }}-venv-${{ hashFiles('**/requirements.txt', '**/.python-version') }}
-        restore-keys: |
-          ${{ runner.os }}-venv-
-    - name: Install Python environment
-      if: steps.cache-python-env.outputs.cache-hit != 'true'
-      run: |
-        python -m venv .venv
-        source .venv/bin/activate
-        pip install -r requirements.txt
+        enable-cache: true
+        cache-dependency-glob: uv.lock
+
+    # --locked fails if uv.lock is out of date with pyproject.toml, so CI always
+    # tests exactly the committed, fully pinned environment.
+    - name: Install the environment
+      run: uv sync --locked
+
     - name: Test with pytest
-      run: |
-        source .venv/bin/activate
-        pytest
+      run: uv run --locked pytest
