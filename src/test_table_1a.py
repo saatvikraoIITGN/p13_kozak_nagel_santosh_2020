@@ -1,11 +1,10 @@
 """Tests for the Table 1(a) reference estimator."""
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
 
+from pull_kozak_data import ANOMALY_DAILY_FILE, kozak_dir
 from reference_portfolios import load_author_anomaly_portfolios
 from table_1a import (
     _regularized_covariance,
@@ -13,9 +12,7 @@ from table_1a import (
     estimate_table_1a,
 )
 
-BENCHMARK_PATH = (
-    Path(__file__).resolve().parents[1] / "_data" / "managed_portfolios_anom_d_50.csv"
-)
+BENCHMARK_PATH = kozak_dir() / ANOMALY_DAILY_FILE
 
 
 def test_regularized_covariance_uses_flat_wishart_target():
@@ -79,12 +76,8 @@ def test_estimator_runs_without_the_reference_csv():
     assert estimate.kappa > 0
 
 
+@pytest.mark.reference_data(ANOMALY_DAILY_FILE)
 def test_author_benchmark_reproduces_table_1a_within_reference_tolerances():
-    if not BENCHMARK_PATH.is_file():
-        pytest.skip(
-            "Download the public SCS benchmark CSV to run this integration test."
-        )
-
     portfolios = load_author_anomaly_portfolios(BENCHMARK_PATH)
     estimate = estimate_table_1a(portfolios)
     comparison = compare_table_1a(estimate)

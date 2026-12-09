@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from paper_values import OPTIMAL_KAPPA, TABLE_1A
+from pull_kozak_data import ANOMALY_DAILY_FILE, kozak_dir
 from reference_portfolios import load_author_anomaly_portfolios
 from replication_tolerances import REFERENCE
 from scs_estimator import (
@@ -17,7 +18,6 @@ from scs_estimator import (
     estimate_l2,
     regularized_covariance,
 )
-
 
 PAPER_LABEL_BY_COLUMN = {
     "r_indrrevlv": "Industry rel. rev. (L.V.)",
@@ -180,11 +180,7 @@ def compare_table_1a(estimate: Table1AEstimate) -> Table1AComparison:
 
 
 def main() -> int:
-    default_input = (
-        Path(__file__).resolve().parents[1]
-        / "_data"
-        / "managed_portfolios_anom_d_50.csv"
-    )
+    default_input = kozak_dir() / ANOMALY_DAILY_FILE
     parser = argparse.ArgumentParser(
         description="Estimate and compare Table 1(a) on the authors' portfolios."
     )
@@ -197,7 +193,7 @@ def main() -> int:
     args = parser.parse_args()
     if not args.input.is_file():
         parser.error(
-            f"Benchmark CSV not found at {args.input}; download it into _data first."
+            f"Benchmark CSV not found at {args.input}; run `doit pull:kozak` first."
         )
 
     portfolios = load_author_anomaly_portfolios(args.input)
