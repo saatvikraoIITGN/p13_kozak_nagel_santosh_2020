@@ -256,6 +256,16 @@ conclusion depends on that choice.
 
 \inputifexists{\PathToOutput/extension_metrics_35.tex}
 
+\paragraph{Robustness to design choices.} We repeat the comparison changing one design choice at a
+time: a fixed-length training window (5 or 10 years) in place of the expanding one,
+quarterly or annual in place of monthly re-estimation, and only the anomalies whose
+rebuilt portfolio correlates at least 0.80 with the authors' posted one. The
+variants were listed before any was run. We did not try principal components.
+
+\inputifexists{\PathToOutput/extension_robustness_summary.txt}
+
+\inputifexists{\PathToOutput/extension_robustness.tex}
+
 \section{Successes and Challenges}
 \paragraph{Successes.} The Python estimator reproduces the published Table 1(a)
 and the first row of Table 4 on the authors' data within tolerances that were
