@@ -15,6 +15,8 @@ import shutil
 from os import environ
 from pathlib import Path
 
+from clean_ff25 import FF25_FACTORS, FF25_PORTFOLIOS
+from ff25_warmup import FIGURE_FORMATS, FIGURE_NAMES
 from settings import config
 from pull_kozak_data import KOZAK_OUTPUT_FILES
 from returns_table import returns_table_path
@@ -240,6 +242,27 @@ sphinx_targets = [
 ]
 
 
+def task_ff25_warmup():
+    """Generate Figure 2 and its numerical results using public reference data."""
+    return {
+        "actions": ["python ./src/ff25_warmup.py"],
+        "file_dep": [
+            DATA_DIR / KOZAK_DIR_NAME / FF25_PORTFOLIOS,
+            DATA_DIR / KOZAK_DIR_NAME / FF25_FACTORS,
+            "./src/clean_ff25.py",
+            "./src/ff25_warmup.py",
+            "./src/scs_estimator.py",
+            "./src/settings.py",
+        ],
+        "targets": [
+            OUTPUT_DIR / f"{name}.{extension}"
+            for name in FIGURE_NAMES
+            for extension in FIGURE_FORMATS
+        ],
+        "clean": True,
+    }
+
+
 def chartbook_output_files(manifest="./chartbook.toml"):
     """Files in OUTPUT_DIR that chartbook.toml registers (dataframes, charts, notebooks).
 
@@ -312,6 +335,38 @@ def task_replication_table_1():
             DATA_DIR / KOZAK_DIR_NAME / "managed_portfolios_anom_d_50.csv",
         ],
         "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
+def task_data_validation():
+    """Run the CRSP data validation checks and write tables/figure to OUTPUT_DIR"""
+    names = [
+        "validation_results.csv",
+        "validation_results.tex",
+        "validation_sample_attrition.csv",
+        "validation_sample_attrition.tex",
+        "validation_monthly_counts.csv",
+        "validation_market_return_monthly.csv",
+        "validation_figure_caption.tex",
+        "validation_eligible_stocks.png",
+    ]
+    # Every daily CRSP year in the intended sample, so re-pulling any year reruns the checks.
+    year_files = [
+        DATA_DIR / "CRSP_daily" / f"CRSP_daily_{year}.parquet"
+        for year in range(config("START_DATE").year, config("END_DATE").year + 1)
+    ]
+    return {
+        "actions": ["python ./src/calc_data_validation.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/calc_data_validation.py",
+            "./src/validation_tolerances.py",
+            DATA_DIR / CRSP_DAILY_MANIFEST_FILE,
+            DATA_DIR / CRSP_DSI_FILE,
+            *year_files,
+        ],
+        "task_dep": ["pull:crsp_daily"],
         "clean": True,
     }
 
@@ -439,6 +494,7 @@ def task_compile_latex_docs():
             for t in ("1a", "1b", "3a", "3b", "4")
         ],
         OUTPUT_DIR / "table_1a_replication.tex",
+        *[OUTPUT_DIR / f"{name}.png" for name in FIGURE_NAMES],
         # Add generated tables/figures from OUTPUT_DIR here so doit builds
         # them before the report. The report typesets a placeholder for any
         # missing input instead of failing.

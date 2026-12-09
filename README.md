@@ -3,7 +3,92 @@ P13 Shrinking the Cross-Section
 
 ## About this project
 
-Replication of Shrinking the Cross-Section
+Replication, update, and extension of Kozak, Nagel, and Santosh (2020),
+"Shrinking the cross-section," *Journal of Financial Economics* 135(2),
+271-292 (FINM 32800 final project, group P13).
+
+The paper builds a stochastic discount factor (SDF) from many anomaly
+portfolios using a prior that expected returns load on high-variance
+principal components. This is a ridge (L2) penalty, optionally with an L1
+penalty for sparsity, and the shrinkage level kappa is chosen by
+cross-validation. We port the authors' MATLAB estimator to tested Python and
+show that it reproduces the published numbers.
+
+What the pipeline produces:
+
+1. **Anomaly portfolios** built from CRSP and Compustat (WRDS), validated
+   against independent sources.
+2. **Replication** of Table 1, Table 3, the cross-validated shrinkage path, and
+   Table 4. Tolerances are fixed in advance in `src/replication_tolerances.py`
+   and compared against `src/paper_values.py`.
+3. **Update**: re-estimation through the most recent data on WRDS.
+4. **Extension**: fixed versus rolling shrinkage (see below).
+5. A LaTeX report (`reports/report.tex`) and a ChartBook site.
+
+## Extension
+
+*Agreed with the instructor; the extension is graded against this section.*
+
+**Gap in the paper.** The paper's sample ends in 2017 and uses one
+cross-validated kappa for the whole estimation window. It does not test whether
+re-estimating the amount of shrinkage over time improves out-of-sample
+performance when market conditions change, for example in the COVID-19 crash.
+
+**What we build.** A walk-forward test comparing two ways of choosing kappa:
+
+- *Fixed*: kappa estimated once on historical data, as in the paper.
+- *Rolling*: kappa periodically re-estimated as new data arrive.
+
+The fixed arm holds **kappa** constant. As a robustness arm we instead hold
+gamma = tau / (kappa^2 T) constant; the two differ when volatility spikes
+because gamma moves with tr(Sigma). Both models use only information available
+before each evaluation day (no look-ahead; tested in `src/test_walk_forward.py`).
+
+**Frozen design** (recorded in `src/extension_spec.py` before any extension
+result was computed; confirmed 2026-12-06, issue #55):
+
+- *Portfolios:* the 50 own-built anomaly portfolios, because the authors' posted
+  data end in 2017. The design was first set on the 35 anomalies built at the
+  time; on 2026-12-09, once all 50 existed, issue #61 switched to the full 50
+  (the paper's set) before any result on the 50 was computed. The earlier
+  35-anomaly run is reported as a sensitivity check, not hidden.
+- *Fixed arm:* kappa chosen once by cross-validation on data through
+  2014-12-31.
+- *Rolling arm:* kappa re-chosen by cross-validation every month on an
+  expanding window of data available before that month.
+- *Evaluation windows:* COVID-19 2020-01 to 2021-12 (main), with 2015-2019 and
+  2022-2025 as comparisons.
+- *Metrics:* out-of-sample cross-sectional R^2 and out-of-sample Sharpe ratio.
+- *Win rule:* rolling beats fixed in a window only if it is higher on **both**
+  metrics; any other outcome is reported as "no clear improvement".
+
+**Who would use it.** A quantitative researcher who wants a sanity check of the
+shrinkage approach on recent data, or who wants to run walk-forward tests of
+fixed versus updated shrinkage over market regimes of their own choosing.
+
+**How we will know it worked.** We reproduce the paper's Tables 1, 3, and 4
+and the shrinkage path; we compare the updated results with the paper's; and
+we compare fixed versus rolling shrinkage on the same data and evaluation
+measures, including during COVID-19.
+
+### Data validation (agreed)
+
+Each check runs as an automated pipeline test with tolerances fixed in advance
+(`src/validation_tolerances.py`):
+
+- Market return computed from CRSP stock data versus the published CRSP
+  value-weighted market return. The WRDS index
+  table (`crsp.dsi`) ends 2024-12-31 (issue #39), so this check cannot cover
+  2025; data after that date are checked by the other tests only.
+- No missing trading days, especially during the March 2020 crash.
+- Long-short anomaly portfolio weights have the intended net exposure of zero.
+- The paper's market-cap filter (excludes stocks below 0.01% of total market
+  capitalization) is applied and the number of stocks removed each month is
+  tracked.
+- Our anomaly portfolio returns versus the authors' posted portfolios
+  (correlation per anomaly).
+- Deliverables: a table of observations remaining after each filter, and a
+  figure of the number of eligible stocks over time.
 
 ## Quick Start
 
@@ -56,6 +141,13 @@ parquet per year, plus the daily market index) need WRDS. The `kozak` task
 downloads the authors' posted portfolios and Fama-French files from
 github.com/serhiykozak/SCS and needs no credentials. Everything lands in the
 gitignored `_data` folder.
+
+To reproduce the FF25 warm-up without WRDS, run `doit ff25_warmup` from the
+repository root. It downloads the authors' reference data and writes Figure 2a,
+Figure 2b, and their Parquet data to `OUTPUT_DIR` (`_output` by default).
+The PNGs are used by the report and the HTML versions by ChartBook.
+Run `pytest src/test_ff25_warmup.py` after the download to check the figures
+against the paper using the project's reference tolerances.
 
 Finally, run the project tasks:
 ```bash
