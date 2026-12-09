@@ -183,6 +183,7 @@ def task_run_notebooks():
             "task_dep": ["pull:kozak"],
             "targets": [
                 OUTPUT_DIR / f"{notebook_name}.html",
+                OUTPUT_DIR / f"{notebook_name}.ipynb",
                 *notebook_tasks[notebook]["targets"],
             ],
             "clean": True,
@@ -192,6 +193,26 @@ def task_run_notebooks():
 sphinx_targets = [
     "./docs/index.html",
 ]
+
+
+def chartbook_output_files(manifest="./chartbook.toml"):
+    """Files in OUTPUT_DIR that chartbook.toml registers (dataframes, charts, notebooks).
+
+    The site task depends on all of them, so `doit` always builds every
+    registered output before the site; otherwise the site can be built first
+    and show an entry as "not built".
+    """
+    import tomllib
+
+    with open(manifest, "rb") as handle:
+        entries = tomllib.load(handle)
+    files = []
+    for section in ("dataframes", "charts", "notebooks"):
+        for entry in entries.get(section, {}).values():
+            path = Path(entry.get("path", ""))
+            if path.parts[:1] == ("_output",):
+                files.append(OUTPUT_DIR / path.name)
+    return files
 
 
 def task_build_chartbook_site():
@@ -204,6 +225,7 @@ def task_build_chartbook_site():
         "./README.md",
         "./chartbook.toml",
         *notebook_scripts,
+        *chartbook_output_files(),
     ]
 
     return {
