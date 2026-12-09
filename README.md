@@ -14,17 +14,17 @@ You must have TeX Live (or another LaTeX distribution providing `latexmk` and
 [Windows](https://tug.org/texlive/windows.html#install),
 [macOS](https://tug.org/mactex/mactex-download.html).
 
-The project uses **Python 3.12** (recorded in `.python-version`; CI uses the
-same file). First, create a virtual environment with Python 3.12 and activate
-it:
+The project uses **Python 3.12** and [uv](https://docs.astral.sh/uv/) for
+dependency management. Install uv
+([instructions](https://docs.astral.sh/uv/getting-started/installation/)), then
+create the environment from the lock file:
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+uv sync --locked
 ```
-Then install the dependencies:
-```bash
-pip install -r requirements.txt
-```
+This installs Python 3.12 if needed (the version is in `.python-version`) and
+the exact package versions in `uv.lock` into `.venv`. Run every command through
+`uv run` (for example `uv run doit`), or activate the environment with
+`source .venv/bin/activate` (Windows: `.venv\Scripts\activate`).
 
 The full data pipeline pulls CRSP and Compustat data from WRDS. Each person
 running those pulls needs their own WRDS account and access; do not share or
@@ -57,7 +57,7 @@ gitignored `_data` folder.
 
 Finally, run the project tasks:
 ```bash
-doit
+uv run doit
 ```
 And that's it!
 
@@ -68,7 +68,7 @@ And that's it!
 
 You can run the unit test, including doctests, with the following command:
 ```
-pytest --doctest-modules
+uv run pytest --doctest-modules
 ```
 
 You can build the documentation with:
@@ -175,24 +175,22 @@ loaded by importing `config`.
 
 ### Dependencies and Virtual Environments
 
-#### Working with `pip` requirements
+#### Working with uv
 
-This project uses `pip` with a virtual environment. Install requirements with:
+`pyproject.toml` lists the packages the project uses directly, and `uv.lock`
+pins every package, including indirect dependencies, so a clean clone installs
+exactly the environment the pipeline was tested with. These two files are the
+source of truth; CI runs `uv sync --locked`, which fails if the lock is out of
+date.
+
+To add or upgrade a package:
 ```bash
-pip install -r requirements.txt
+uv add "package==1.2.3"   # updates pyproject.toml and uv.lock
+uv run pytest
 ```
-
-`requirements.txt` lists only the packages the project uses directly, each
-pinned to an exact version, so a clean clone installs what the pipeline was
-tested with. Do not overwrite it with `pip freeze`: that would add every
-transitive and platform-specific package on your machine. To add or upgrade a
-package, edit its line (with an exact `==` pin), then check from a fresh
-environment:
+Then regenerate `requirements.txt`, which is kept only for people who prefer
+`pip install -r requirements.txt`:
 ```bash
-python3.12 -m venv /tmp/fresh-env
-/tmp/fresh-env/bin/pip install -r requirements.txt
-/tmp/fresh-env/bin/pip check
-/tmp/fresh-env/bin/python -m pytest
+uv export --format requirements.txt --no-hashes --no-emit-project -o requirements.txt
 ```
 Note that `wrds` requires `pandas<2.3`, so pandas stays on 2.2.x.
-
