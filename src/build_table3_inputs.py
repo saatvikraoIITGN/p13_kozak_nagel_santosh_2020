@@ -20,9 +20,12 @@ from pull_wfr import RATIOS
 from returns_table import save_returns_table, returns_table_path
 from settings import config
 
-# Exclude two ratios with substantially shorter historical coverage:
-# pe_op_basic begins in August 1986.
-# pe_op_dil begins in February 1988.
+# Exclude two ratios because of their short history, not because they are
+# absent from the authors' list: pe_op_basic begins in August 1986 and
+# pe_op_dil in February 1988, which would remove most of the 1970-2017 sample
+# from the complete-case estimation. The remaining 68 ratios plus 12 lagged
+# returns give the 80 characteristics; this count is a consequence of the
+# coverage rule, and the authors' exact list could not be confirmed.
 WFR_RATIOS = [
     ratio for ratio in RATIOS
     if ratio not in ["pe_op_basic", "pe_op_dil"]
@@ -55,6 +58,36 @@ def lagged_monthly_returns(panel, index):
     return lags
 
 
+def align_wfr(raw, index, label=''):
+    """Align raw WFR records to (month-end, permno) using public availability dates.
+
+    A record is usable from the month-end of its ``public_date``; the latest
+    record within a month wins and conflicting rows raise. Ratios are numeric
+    with infinities set to missing, and underscores are removed from names.
+    """
+    raw = raw.copy()
+    raw['public_date'] = pd.to_datetime(raw.public_date)
+    raw['date'] = raw.public_date + pd.offsets.MonthEnd(0)
+    raw['permno'] = raw.permno.astype(int)
+    raw = raw.sort_values(['public_date', 'qdate', 'adate'])
+
+    # Do not silently choose between conflicting same-date observations.
+    latest = raw.groupby(['date', 'permno']).public_date.transform('max')
+    raw = raw.loc[raw.public_date == latest].drop_duplicates(
+        ['date', 'permno', *RATIOS]
+    )
+
+    if raw.duplicated(['date', 'permno']).any():
+        raise ValueError(f'Conflicting WFR records in {label}; inspect before proceeding')
+
+    chars = raw.set_index(['date', 'permno'])[WFR_RATIOS].reindex(index)
+    chars = chars.apply(pd.to_numeric, errors='raise').replace(
+        [float('inf'), float('-inf')], float('nan')
+    )
+    chars.columns = [c.replace('_', '') for c in chars.columns]
+    return chars
+
+
 def wfr_characteristics(data_dir, years):
     """Construct monthly WFR characteristics and market capitalizations.
 
@@ -79,25 +112,7 @@ def wfr_characteristics(data_dir, years):
         cap.index = cap.index.set_names(['date', 'permno'])
 
         raw = pd.read_parquet(Path(data_dir) / 'WFR' / f'wfr_{year}.parquet')
-        raw['public_date'] = pd.to_datetime(raw.public_date)
-        raw['date'] = raw.public_date + pd.offsets.MonthEnd(0)
-        raw['permno'] = raw.permno.astype(int)
-        raw = raw.sort_values(['public_date', 'qdate', 'adate'])
-
-        # Do not silently choose between conflicting same-date observations.
-        latest = raw.groupby(['date', 'permno']).public_date.transform('max')
-        raw = raw.loc[raw.public_date == latest].drop_duplicates(
-            ['date', 'permno', *RATIOS]
-        )
-
-        if raw.duplicated(['date', 'permno']).any():
-            raise ValueError(f'Conflicting WFR records in {year}; inspect before proceeding')
-
-        chars = raw.set_index(['date', 'permno'])[WFR_RATIOS].reindex(cap.index)
-        chars = chars.apply(pd.to_numeric, errors='raise').replace(
-            [float('inf'), float('-inf')], float('nan')
-        )
-        chars.columns = [c.replace('_', '') for c in chars.columns]
+        chars = align_wfr(raw, cap.index, year)
 
         # Add 12 lagged monthly return characteristics.
         history = pd.concat([previous_panel, panel], ignore_index=True)

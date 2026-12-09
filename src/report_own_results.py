@@ -12,8 +12,8 @@ def run():
         (
             "table_4_wfr80",
             "table_4_wfr",
-            "Table 4: 80 WFR portfolios. Our available history "
-            "begins in 1970 rather than 1964."
+            "Table 4: 80 WFR portfolios. Our available WFR history "
+            "begins in 1970, later than the paper's September 1968 start."
         ),
         (
             "table_4_anom50inter",

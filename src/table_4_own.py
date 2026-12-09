@@ -8,17 +8,28 @@ from returns_table import (
     portfolio_columns,
     complete_cases,
 )
-from table_4 import (
-    table_4_row,
-    load_french_factors,
-    compare_table_4_row,
-)
 from paper_values import TABLE_4
 from replication_tolerances import OWN_BUILD
 
 
+def normalize_by_training(table, cols, train_end="2004-12-31"):
+    """Scale portfolio columns to the market's volatility using training rows only."""
+    train = table.loc[:train_end]
+    scale = train["rme"].std() / train[cols].std()
+    table = table.copy()
+    table[cols] = table[cols] * scale
+    return table
+
+
 def run(portfolio_set):
     """Estimate and compare one own-build Table 4 row."""
+    # Imported here because table_4 is provided by a separate PR (#63).
+    from table_4 import (
+        table_4_row,
+        load_french_factors,
+        compare_table_4_row,
+    )
+
     rows = {
         "wfr80": "80 WFR portfolios",
         "anom50inter": "1,375 interactions of anomalies",
@@ -35,16 +46,13 @@ def run(portfolio_set):
                            include_market=True)
 
     cols = portfolio_columns(table)
-    train = table.loc[:"2004-12-31"]
 
     assert len(cols) == (
         80 if portfolio_set == "wfr80" else 1375
     )
 
     # Normalize using training observations only.
-    scale = train["rme"].std() / train[cols].std()
-    table = table.copy()
-    table[cols] = table[cols] * scale
+    table = normalize_by_training(table, cols)
 
     factors = load_french_factors(
         config("DATA_DIR") / "kozak"

@@ -13,6 +13,14 @@ from returns_table import (
 from assemble_own_returns_table import scale_factors
 
 
+def rescale_base(table, cols, window):
+    """Keep market columns and ``cols``; rescale ``cols`` to the market's volatility over ``window``."""
+    base = table[["rme", "rf", "mkt"] + cols].copy()
+    factors = scale_factors(base[cols], base["rme"], window)
+    base[cols] = base[cols] * factors
+    return base
+
+
 def extract_base(portfolio_set):
     """Extract and rescale the individual managed portfolios."""
     source = returns_table_path(portfolio_set + "inter", "own")
@@ -26,21 +34,12 @@ def extract_base(portfolio_set):
     expected = 50 if portfolio_set == "anom50" else 80
     assert len(cols) == expected
 
-    base = table[["rme", "rf", "mkt"] + cols].copy()
-
     start = (
         config("PAPER_ANOMALY_START")
         if portfolio_set == "anom50"
-        else base.index.min()
+        else table.index.min()
     )
-
-    factors = scale_factors(
-        base[cols],
-        base["rme"],
-        (start, config("PAPER_END")),
-    )
-
-    base[cols] = base[cols] * factors
+    base = rescale_base(table, cols, (start, config("PAPER_END")))
 
     target = returns_table_path(portfolio_set, "own")
     save_returns_table(base, target)

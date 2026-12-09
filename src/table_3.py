@@ -49,6 +49,8 @@ def estimate_table_3(table, panel):
     clean : pd.DataFrame
         Filtered returns used in estimation.
     """
+    # The paper's panel B starts in September 1968, but WRDS financial ratios
+    # begin in 1970, so our panel B sample effectively starts in February 1970.
     start = '1974-02-01' if panel == 'a' else '1968-09-01'
     sample = table.loc[start:'2017-12-31']
     if sample.empty:
@@ -95,6 +97,42 @@ def compare_table_3(fit, panel):
     return out
 
 
+def table_3_verdict(comparison, tol=OWN_BUILD):
+    """Apply the predetermined top-factor overlap tolerance to a comparison.
+
+    The tolerance requires at least ``tol.top_factor_overlap`` of the paper's 11
+    listed PC numbers to appear among our 11 largest-|t| components. PC signs
+    are arbitrary and the paper reports no kappa for Table 3, so the sign and
+    kappa tolerances cannot be applied here; the coefficient and |t| matches are
+    reported as diagnostics.
+
+    Returns
+    -------
+    dict
+        ``overlap``, ``required_overlap``, ``overlap_passed``,
+        ``magnitude_matches`` and ``n_published``.
+    """
+    overlap = int(comparison.in_top_11.sum())
+    return dict(
+        overlap=overlap,
+        required_overlap=int(tol.top_factor_overlap),
+        overlap_passed=bool(overlap >= tol.top_factor_overlap),
+        magnitude_matches=int(comparison.within_magnitude_tolerance.sum()),
+        n_published=len(comparison),
+    )
+
+
+def verdict_sentence(verdict):
+    """One sentence stating whether the predetermined overlap tolerance was met."""
+    outcome = "meets" if verdict['overlap_passed'] else "does NOT meet"
+    return (
+        f"The top-factor overlap is {verdict['overlap']} of {verdict['n_published']}, which "
+        f"{outcome} the predetermined tolerance of at least {verdict['required_overlap']}; "
+        f"{verdict['magnitude_matches']} of {verdict['n_published']} published components "
+        "are within the coefficient and |t| tolerances."
+    )
+
+
 def main(panel, path, output):
     """Run the Table 3 estimation and save replication results.
 
@@ -113,6 +151,7 @@ def main(panel, path, output):
     """
     fit, clean = estimate_table_3(load_returns_table(path), panel)
     comparison = compare_table_3(fit, panel)
+    verdict = table_3_verdict(comparison)
     output = Path(output); output.mkdir(parents=True, exist_ok=True)
     stem = f'table_3{panel}'
     comparison.to_csv(output / f'{stem}_comparison.csv', index=False)
@@ -126,6 +165,7 @@ def main(panel, path, output):
         f"The selected shrinkage parameter is {fit.kappa:.3f}. "
         f"{comparison.in_top_11.sum()} of the 11 published "
         f"top-ranked PC numbers appear among our top 11. "
+        f"{verdict_sentence(verdict)} "
         "Principal components may differ across independently "
         "constructed portfolio sets."
     )
@@ -140,10 +180,13 @@ def main(panel, path, output):
     pd.DataFrame([dict(start=clean.index.min(), end=clean.index.max(), n_obs=len(clean),
                        n_portfolios=clean.shape[1]-1, kappa=fit.kappa,
                        cv_r2=fit.cv.oos_r2[fit.cv.best_index],
-                       overlap=int(comparison.in_top_11.sum()),
-                       magnitude_matches=int(comparison.within_magnitude_tolerance.sum()))]).to_csv(
+                       overlap=verdict['overlap'],
+                       required_overlap=verdict['required_overlap'],
+                       overlap_passed=verdict['overlap_passed'],
+                       magnitude_matches=verdict['magnitude_matches'])]).to_csv(
                            output / f'{stem}_metadata.csv', index=False)
     print(top.to_string(index=False))
+    print(verdict_sentence(verdict))
     print('Partial replication; PC numbers and signs need not correspond across different inputs.')
 
 
