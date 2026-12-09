@@ -1,23 +1,102 @@
 [project]
 name = "P13 Shrinking the Cross-Section"
-description = "Replication of Shrinking the Cross-Section"
+description = "Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'."
 maintainer = "Saatvik Rao"
-contributors = ["Saatvik Rao"]
+contributors = ["Saatvik Rao", "Lena Nezamzadeh", "Jake Schulgasser", "cekimov"]
 os_compatibility = ["Windows", "Linux", "macOS"]
 build = """
-module load anaconda3/3.11.4 TeXLive/2023
 doit
 """
 
-[notebooks]
+[notebooks.01_tour]
+description = "Tour of the authors' 50 anomaly portfolios, the cross-validated shrinkage choice, and the Table 1(a) comparison with the paper."
+path = "_output/01_tour.ipynb"
 
+[dataframes.table_1a_replication]
+name = "Table 1(a) replication"
+description = "The paper's eleven largest SDF coefficients (b, |t|) next to our estimates on the authors' posted daily portfolios, with the pre-set tolerance check per row."
+sources = ["Kozak, Nagel, and Santosh (2020) posted data (github.com/serhiykozak/SCS)", "Kozak, Nagel, and Santosh (2020), Table 1(a)"]
+providers = ["Serhiy Kozak (GitHub)", "Journal of Financial Economics"]
+provider_links = ["https://github.com/serhiykozak/SCS", "https://doi.org/10.1016/j.jfineco.2019.06.008"]
+access_types = ["Public", "Public"]
+pull_method = "HTTPS download (src/pull_kozak_data.py); estimate in src/report_table_1a.py"
+tags = ["Replication", "Table 1"]
+path = "./_output/table_1a_replication.parquet"
+docs = "Built by `doit replication_table_1a` from `managed_portfolios_anom_d_50.csv`. Columns: paper_label, portfolio, coefficient_paper, coefficient_estimated, coefficient_abs_error, abs_t_paper, abs_t_estimated, abs_t_error, within_tolerance (REFERENCE tolerances in src/replication_tolerances.py, fixed before any result)."
 
+[dataframes.table_3a_comparison]
+name = "Table 3(a): Anomaly interactions"
+description = "Comparison of estimated and published SDF coefficients using 1,375 independently constructed portfolios."
+sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 3"]
+path = "./_output/table_3a_comparison.parquet"
 
+[dataframes.table_3b_comparison]
+name = "Table 3(b): Financial ratio interactions"
+description = "Comparison using 3,400 portfolios constructed from financial ratios and lagged returns."
+sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 3"]
+path = "./_output/table_3b_comparison.parquet"
 
+[dataframes.table_4_wfr80]
+name = "Table 4: WFR portfolios"
+description = "Out-of-sample alpha and standard error comparisons for 80 WFR portfolios."
+sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 4"]
+path = "./_output/table_4_wfr80.parquet"
 
+[dataframes.table_4_anom50inter]
+name = "Table 4: Anomaly interactions"
+description = "Out-of-sample alpha and standard error comparisons for 1,375 anomaly interaction portfolios."
+sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+providers = ["WRDS", "Journal of Financial Economics"]
+access_types = ["Subscription", "Public"]
+tags = ["Replication", "Table 4"]
+path = "./_output/table_4_anom50inter.parquet"
 
-[dataframes]
+[dataframes.anomaly50_validation]
+name = "Validation of 50 anomaly portfolios"
+description = "Daily return correlations and annualized mean return comparisons against the authors' posted portfolios."
+sources = ["CRSP", "Compustat", "Authors' posted returns"]
+providers = ["WRDS", "Serhiy Kozak (GitHub)"]
+access_types = ["Subscription", "Public"]
+tags = ["Validation", "Anomalies"]
+path = "./_output/anomaly50_validation.parquet"
 
+[dataframes.ff25_l2_path]
+name = "FF25 L² model selection"
+description = "In-sample and cross-validated R², with OOS standard errors, by kappa."
+sources = ["Daily Fama–French 25 size/book-to-market portfolios and Fama–French three factors"]
+providers = ["Kozak, Nagel, and Santosh replication archive"]
+provider_links = ["https://github.com/serhiykozak/SCS/tree/master/Data"]
+path = "./_output/fig2a_l2_model_selection.parquet"
+docs = "One row per kappa. The columns are kappa, in-sample R² (is_r2), out-of-sample R² (oos_r2), and the standard error of the fold average (oos_r2_se)."
 
-[charts]
+[dataframes.ff25_sparsity]
+name = "FF25 sparsity and SMB/HML benchmark"
+description = "Best OOS R², its standard error, and selected kappa by factor count and basis. ff_r2 records the benchmark at two factors."
+sources = ["Daily Fama–French 25 size/book-to-market portfolios and Fama–French three factors"]
+providers = ["Kozak, Nagel, and Santosh replication archive"]
+provider_links = ["https://github.com/serhiykozak/SCS/tree/master/Data"]
+path = "./_output/fig2b_sparsity.parquet"
+docs = "One row per factor count. The raw and pc prefixes identify the portfolio and principal-component models. Each reports R², its standard error, and the kappa that maximizes cross-validated R². The SMB/HML score appears in ff_r2 at two factors."
 
+[charts.ff25_l2_model_selection]
+name = "Figure 2a. FF25 L² model selection"
+description = "In-sample and out-of-sample cross-sectional R² across the L² shrinkage path."
+dataframe = "ff25_l2_path"
+path = "./_output/fig2a_l2_model_selection.html"
+docs = "The solid curve is the average test-block R² from three contiguous folds. The dashed curve gives training-block fit and the dotted bounds are one standard error from the test-block average."
+
+[charts.ff25_sparsity]
+name = "Figure 2b. FF25 sparsity"
+description = "Out-of-sample R² by factor count for portfolios and principal components, with the SMB/HML benchmark."
+dataframe = "ff25_sparsity"
+path = "./_output/fig2b_sparsity.html"
+docs = "The dotted curves show the one-standard-error lower bounds. The black cross uses market-neutral SMB and HML to price the same FF25 portfolios."
