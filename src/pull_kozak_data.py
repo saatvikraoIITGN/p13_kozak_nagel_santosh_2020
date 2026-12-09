@@ -38,6 +38,8 @@ FF_FILES = [
     "F-F_Research_Data_Factors_daily.csv",
 ]
 KOZAK_OUTPUT_FILES = tuple(KOZAK_FILES) + tuple(FF_FILES)
+# The daily 50-anomaly file that the Table 1(a) benchmark and tests read.
+ANOMALY_DAILY_FILE = "managed_portfolios_anom_d_50.csv"
 
 
 def kozak_dir(data_dir=DATA_DIR):
