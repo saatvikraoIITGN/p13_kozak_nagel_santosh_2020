@@ -32,7 +32,7 @@ access_types = ["Subscription"]
 pull_method = "WRDS pulls (src/pull_*.py) -> own-build returns table (src/own_build.py) -> src/extension_outputs.py"
 tags = ["Extension", "Walk-forward", "COVID-19"]
 path = "./_output/extension_metrics.parquet"
-docs = "Built by `doit extension_outputs` from the own-build returns table (35 anomalies). Design frozen in src/extension_spec.py before any result. Columns: window, arm, n_days, oos_r2, oos_sharpe."
+docs = "Built by `doit extension_outputs` from the own-build returns table (all 50 anomalies, issue #61). Design frozen in src/extension_spec.py before any result. Columns: window, arm, n_days, oos_r2, oos_sharpe."
 
 [dataframes.extension_kappa_path]
 name = "Extension: kappa chosen each month"

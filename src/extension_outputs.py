@@ -21,6 +21,17 @@ extension's out-of-sample period. Before the walk-forward, every portfolio is
 rescaled to the market's volatility over data through ``baseline_train_end``
 only. Each portfolio in the table is a constant multiple of its raw return, so
 this is identical to scaling the raw returns over that window.
+
+Input checks (fail loudly rather than silently change the sample):
+
+- the table must hold exactly ``spec.n_portfolios`` portfolios (50, issue #61);
+- no portfolio or market return may be missing. The engine would drop such
+  dates; here they are an error, so a data problem cannot shrink the sample
+  unnoticed.
+
+Coverage gaps are reported, not hidden: a portfolio with no variation in an
+evaluation window (for example a characteristic that cannot be computed in the
+last year because a source ends early) is named in the caption and the summary.
 """
 
 from pathlib import Path
@@ -54,13 +65,54 @@ def rescale_through(table, end):
     return table
 
 
+def check_inputs(table, spec=EXTENSION):
+    """Raise ValueError unless ``table`` has ``spec.n_portfolios`` portfolios and no missing returns."""
+    names = portfolio_columns(table)
+    if len(names) != spec.n_portfolios:
+        raise ValueError(f"Expected {spec.n_portfolios} portfolios, found {len(names)}.")
+    missing = table[[MARKET_COLUMN, *names]].isna()
+    if missing.to_numpy().any():
+        bad_dates = table.index[missing.any(axis=1)]
+        bad_columns = list(missing.columns[missing.any(axis=0)])
+        raise ValueError(
+            f"{int(missing.to_numpy().sum())} missing returns on {len(bad_dates)} dates "
+            f"({bad_dates[0]:%Y-%m-%d} to {bad_dates[-1]:%Y-%m-%d}) in {bad_columns[:5]}"
+            f"{' and more' if len(bad_columns) > 5 else ''}."
+        )
+
+
+def coverage_gaps(table, spec=EXTENSION, tolerance=1e-12):
+    """Portfolios with no variation in a calendar year of the out-of-sample period.
+
+    Returns ``{anomaly: [years]}``. A portfolio is flat in a year when its
+    characteristic cannot be computed then (all weights are zero), for example
+    because a data source ends before the sample does.
+    """
+    names = portfolio_columns(table)
+    later = table.loc[table.index > pd.Timestamp(spec.baseline_train_end), names]
+    flat = later.groupby(later.index.year).std() <= tolerance
+    return {name[2:]: [int(y) for y in flat.index[flat[name]]] for name in names if flat[name].any()}
+
+
+def _gap_text(gaps):
+    """Sentence naming portfolios without coverage in some out-of-sample years, or ''."""
+    if not gaps:
+        return ""
+    parts = [f"{name} in {', '.join(str(y) for y in years)}" for name, years in gaps.items()]
+    return (
+        "Portfolios with no variation, because the characteristic cannot be computed there, "
+        "contribute nothing in those years: " + "; ".join(parts) + "."
+    )
+
+
 def _year_range(spec, window):
     start, end = ev.windows(spec)[window]
     return f"{start:%Y}--{end:%Y}"
 
 
 def run_extension(table, spec=EXTENSION):
-    """Walk-forward, metrics, verdicts and bootstrap on ``table`` (rescaled first)."""
+    """Walk-forward, metrics, verdicts and bootstrap on ``table`` (checked, then rescaled)."""
+    check_inputs(table, spec)
     scaled = rescale_through(table, spec.baseline_train_end)
     result = wf.walk_forward(scaled, spec)
     metrics = ev.evaluate(result, spec)
@@ -72,7 +124,7 @@ def run_extension(table, spec=EXTENSION):
     return result, metrics, verdicts, bootstrap
 
 
-def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION):
+def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION, gaps=None):
     """LaTeX table of R^2 and Sharpe by window and arm, with the verdict and bootstrap range."""
     main = verdicts[verdicts["reference"] == "fixed_kappa"].set_index("window")
     boot = bootstrap.set_index("window")
@@ -91,8 +143,9 @@ def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION):
         f"{'higher' if covid['r2_diff'] > 0 else 'lower'} by {abs(covid['r2_diff']):.2f} and its Sharpe ratio "
         f"{'higher' if covid['sharpe_diff'] > 0 else 'lower'} by {abs(covid['sharpe_diff']):.2f}. The last two "
         "columns give the 5th to 95th percentile of the rolling-minus-fixed difference across block-bootstrap "
-        "draws: a range that includes zero means the gap could be noise."
-    )
+        "draws: a range that includes zero means the gap could be noise. "
+        + _gap_text(gaps or {})
+    ).strip()
     lines = [
         "\\begin{table}[htbp]", "\\centering", "\\small", f"\\caption{{{caption}}}", "\\label{tab:extension}",
         "\\begin{tabular}{llrrlrr}", "\\toprule",
@@ -136,7 +189,7 @@ def kappa_path_figure(path, output_png, spec=EXTENSION):
     plt.close(fig)
 
 
-def summary_text(metrics, verdicts, bootstrap, path, spec=EXTENSION):
+def summary_text(metrics, verdicts, bootstrap, path, spec=EXTENSION, gaps=None):
     """A few sentences, generated from the numbers, on what the extension found."""
     main = verdicts[verdicts["reference"] == "fixed_kappa"].set_index("window")
     robust = verdicts[verdicts["reference"] == "fixed_gamma"].set_index("window")
@@ -161,6 +214,9 @@ def summary_text(metrics, verdicts, bootstrap, path, spec=EXTENSION):
         "Against the fixed-gamma robustness arm the verdicts are "
         + ("the same in every window." if same else "different in at least one window.")
     )
+    gap = _gap_text(gaps or {})
+    if gap:
+        parts.append(gap)
     return " ".join(parts)
 
 
@@ -169,13 +225,14 @@ def build_extension_outputs(table, output_dir, spec=EXTENSION):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     result, metrics, verdicts, bootstrap = run_extension(table, spec)
+    gaps = coverage_gaps(table, spec)
     metrics.to_parquet(output_dir / "extension_metrics.parquet", index=False)
-    (output_dir / "extension_metrics.tex").write_text(metrics_tex(metrics, verdicts, bootstrap, spec))
+    (output_dir / "extension_metrics.tex").write_text(metrics_tex(metrics, verdicts, bootstrap, spec, gaps))
     path = result.path
     path.reset_index().to_parquet(output_dir / "extension_kappa_path.parquet", index=False)
     kappa_path_figure(path, output_dir / "extension_kappa_path.png", spec)
     _png_page(output_dir / "extension_kappa_path.png", output_dir / "extension_kappa_path.html")
-    summary = summary_text(metrics, verdicts, bootstrap, path, spec)
+    summary = summary_text(metrics, verdicts, bootstrap, path, spec, gaps)
     (output_dir / "extension_summary.txt").write_text(summary + "\n")
     return metrics, verdicts, bootstrap, path, summary
 

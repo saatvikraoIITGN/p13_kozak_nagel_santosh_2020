@@ -1,12 +1,16 @@
 """Tests for the extension outputs, on the synthetic walk-forward world."""
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 import pytest
 
 import extension_outputs as eo
-from test_evaluate_extension import SPEC
+from test_evaluate_extension import SPEC as EVAL_SPEC
 from test_walk_forward import world
+
+SPEC = dataclasses.replace(EVAL_SPEC, n_portfolios=6)  # the synthetic world has 6 portfolios
 
 
 def test_rescaling_uses_only_data_through_the_training_end():
@@ -66,3 +70,28 @@ def test_caption_names_the_windows_the_rolling_arm_wins():
     tex = eo.metrics_tex(metrics, verdicts, bootstrap, SPEC)
     assert "the rolling arm wins the COVID-19 window, the Pre-COVID window, the Post-COVID window" in tex
     assert "higher by 0.10" in tex
+
+
+def test_a_table_with_the_wrong_number_of_portfolios_is_rejected():
+    with pytest.raises(ValueError, match="Expected 50 portfolios, found 6"):
+        eo.check_inputs(world(), dataclasses.replace(SPEC, n_portfolios=50))
+
+
+def test_missing_returns_are_an_error_not_silently_dropped():
+    table = world()
+    table.iloc[[10, 11], 2] = np.nan
+    table.iloc[300, 0] = np.nan  # the market return too
+    with pytest.raises(ValueError, match="3 missing returns on 3 dates"):
+        eo.check_inputs(table, SPEC)
+    with pytest.raises(ValueError, match="missing returns"):
+        eo.run_extension(table, SPEC)
+
+
+def test_a_portfolio_without_coverage_in_a_year_is_named_in_the_outputs(tmp_path):
+    table = world()
+    table.loc["2007-01-01":, "r_a3"] = 0.0  # characteristic not computable in the last year
+    assert eo.coverage_gaps(table, SPEC) == {"a3": [2007]}
+    _, _, _, _, summary = eo.build_extension_outputs(table, tmp_path, SPEC)
+    assert "a3 in 2007" in summary
+    assert "a3 in 2007" in (tmp_path / "extension_metrics.tex").read_text()
+    assert eo.coverage_gaps(world(), SPEC) == {}
