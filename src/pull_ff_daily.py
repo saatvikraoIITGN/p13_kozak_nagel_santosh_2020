@@ -12,10 +12,11 @@ from pathlib import Path
 import pandas as pd
 
 from settings import config
-from wrds_outputs import FF_DAILY_FILE
+from wrds_outputs import FF5_DAILY_FILE, FF_DAILY_FILE
 
 DATA_DIR = Path(config("DATA_DIR"))
 FF_DAILY_COLUMNS = ["date", "mktrf", "smb", "hml", "rf", "umd"]
+FF5_DAILY_COLUMNS = ["date", "mktrf", "smb", "hml", "rmw", "cma", "rf", "umd"]
 
 
 def build_query(first_date="1960-01-01"):
@@ -23,6 +24,16 @@ def build_query(first_date="1960-01-01"):
     return f"""
         SELECT {", ".join(FF_DAILY_COLUMNS)}
         FROM ff.factors_daily
+        WHERE date >= '{first_date}'
+        ORDER BY date
+    """
+
+
+def build_ff5_query(first_date="1963-07-01"):
+    """SQL for the daily five factors plus momentum (``ff.fivefactors_daily``)."""
+    return f"""
+        SELECT {", ".join(FF5_DAILY_COLUMNS)}
+        FROM ff.fivefactors_daily
         WHERE date >= '{first_date}'
         ORDER BY date
     """
@@ -50,6 +61,24 @@ def pull_ff_daily(first_date=None, wrds_username=None):
     return frame
 
 
+def pull_ff5_daily(first_date="1963-07-01", wrds_username=None):
+    """Pull the daily five factors plus momentum (decimal returns) from WRDS."""
+    import wrds
+
+    db = wrds.Connection(wrds_username=wrds_username or _configured_username())
+    try:
+        frame = db.raw_sql(build_ff5_query(first_date), date_cols=["date"])
+    finally:
+        db.close()
+    frame[FF5_DAILY_COLUMNS[1:]] = frame[FF5_DAILY_COLUMNS[1:]].astype("float64")
+    return frame
+
+
+def load_ff5_daily(data_dir=DATA_DIR):
+    """Load the cached daily five factors plus momentum, indexed by date."""
+    return pd.read_parquet(Path(data_dir) / FF5_DAILY_FILE).set_index("date").sort_index()
+
+
 def load_ff_daily(data_dir=DATA_DIR):
     """Load the cached daily factors, indexed by date."""
     return pd.read_parquet(Path(data_dir) / FF_DAILY_FILE).set_index("date").sort_index()
@@ -58,3 +87,4 @@ def load_ff_daily(data_dir=DATA_DIR):
 if __name__ == "__main__":
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     pull_ff_daily().to_parquet(DATA_DIR / FF_DAILY_FILE)
+    pull_ff5_daily().to_parquet(DATA_DIR / FF5_DAILY_FILE)

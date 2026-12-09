@@ -17,10 +17,18 @@ from pathlib import Path
 
 from settings import config
 from pull_kozak_data import KOZAK_OUTPUT_FILES
+from returns_table import returns_table_path
 from wrds_outputs import (
+    COMPUSTAT_ANNUAL_ANOMALY_FILE,
+    COMPUSTAT_QUARTERLY_ANOMALY_FILE,
+    FF5_DAILY_FILE,
+    FF_DAILY_FILE,
     CRSP_COMPUSTAT_OUTPUT_FILES,
     CRSP_DAILY_MANIFEST_FILE,
     CRSP_DSI_FILE,
+    CRSP_LISTING_FILE,
+    CRSP_MONTHLY_SHARES_FILE,
+    FF49_SIC_FILE,
     KOZAK_DIR_NAME,
 )
 
@@ -141,6 +149,43 @@ def task_pull():
         "clean": [],
     }
 
+    yield {
+        "name": "compustat_anomalies",
+        "doc": "Pull the extra Compustat annual and quarterly variables the 50 anomalies need",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_compustat_anomalies.py",
+        ],
+        "targets": [
+            DATA_DIR / COMPUSTAT_ANNUAL_ANOMALY_FILE,
+            DATA_DIR / COMPUSTAT_QUARTERLY_ANOMALY_FILE,
+        ],
+        "file_dep": ["./src/settings.py", "./src/pull_compustat_anomalies.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "crsp_listing",
+        "doc": "Pull CRSP listing dates and monthly shares (age, share issuance)",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_crsp_supplemental.py",
+        ],
+        "targets": [DATA_DIR / CRSP_LISTING_FILE, DATA_DIR / CRSP_MONTHLY_SHARES_FILE],
+        "file_dep": ["./src/settings.py", "./src/pull_crsp_supplemental.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "ff49",
+        "doc": "Download Ken French's 49-industry SIC mapping (no WRDS needed)",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_ff_industries.py",
+        ],
+        "targets": [DATA_DIR / FF49_SIC_FILE],
+        "file_dep": ["./src/settings.py", "./src/pull_ff_industries.py"],
+        "clean": [],
+    }
+
 
 ## Notebooks registered here are executed and exported to OUTPUT_DIR.
 ## Format: "name.ipynb.py": {"path": ..., "file_dep": [...], "targets": [...]}
@@ -236,6 +281,59 @@ def task_paper_tables():
     }
 
 
+def task_replication_table_4():
+    """Replicate the first row of Table 4 (out-of-sample alpha) on the authors' portfolios"""
+    kozak = DATA_DIR / KOZAK_DIR_NAME
+    return {
+        "actions": ["python ./src/table_4.py"],
+        "targets": [OUTPUT_DIR / "table_4_replication.csv", OUTPUT_DIR / "table_4_replication.tex"],
+        "file_dep": [
+            "./src/table_4.py",
+            "./src/scs_estimator.py",
+            "./src/replication_tolerances.py",
+            "./src/paper_values.py",
+            # the authors' posted portfolios and the Fama-French files, from `doit pull:kozak`
+            kozak / "managed_portfolios_anom_d_50.csv",
+            kozak / "F-F_Research_Data_5_Factors_2x3_daily.csv",
+            kozak / "F-F_Momentum_Factor_daily.csv",
+        ],
+        "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
+def task_pull_ff_daily():
+    """Pull the daily Fama-French factors (and five factors plus momentum) from WRDS"""
+    return {
+        "actions": ["python ./src/settings.py", "python ./src/pull_ff_daily.py"],
+        "targets": [DATA_DIR / FF_DAILY_FILE, DATA_DIR / FF5_DAILY_FILE],
+        "file_dep": ["./src/settings.py", "./src/pull_ff_daily.py"],
+        "clean": [],
+    }
+
+
+def task_update_through_2025():
+    """Update: re-estimate Tables 1 and 4 on the own-build portfolios through 2025"""
+    names = [
+        "update_table_4.csv", "update_table_4.tex", "update_table_1.tex",
+        "update_table_1_summary.csv", "update_table_1_top_factors.csv", "update_summary.txt",
+    ]
+    return {
+        "actions": ["python ./src/update_through_2025.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/update_through_2025.py",
+            "./src/table_4.py",
+            "./src/scs_estimator.py",
+            returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR),
+            DATA_DIR / FF5_DAILY_FILE,
+        ],
+        # the full 50-anomaly table is produced by extract_base_portfolios:anom50
+        "task_dep": ["extract_base_portfolios:anom50"],
+        "clean": True,
+    }
+
+
 ###############################################################
 ## LaTeX report
 ###############################################################
@@ -301,24 +399,12 @@ def task_run_pytest():
 
 
 def task_pull_anomaly_inputs():
-    """Download supplemental inputs for the 50 anomaly characteristics."""
+    """Download the short-interest input for the 50 anomaly characteristics.
+
+    The Compustat annual/quarterly and CRSP listing/share pulls live in
+    ``pull:compustat_anomalies`` and ``pull:crsp_listing``.
+    """
     datasets = [
-        (
-            "compustat",
-            "pull_compustat_anomalies",
-            [
-                "Compustat_annual_anomalies.parquet",
-                "Compustat_quarterly_anomalies.parquet",
-            ],
-        ),
-        (
-            "shares",
-            "pull_crsp_supplemental",
-            [
-                "CRSP_monthly_shares.parquet",
-                "CRSP_listing_dates.parquet",
-            ],
-        ),
         (
             "short_interest",
             "pull_short_interest",
@@ -451,7 +537,8 @@ def task_anomaly50_characteristics():
         "task_dep": [
             "pull:crsp_daily",
             "pull:crsp_compustat",
-            "pull_anomaly_inputs:compustat",
+            "pull:compustat_anomalies",
+            "pull:crsp_listing",
             "anomaly_caches",
         ],
         "file_dep": [
