@@ -21,3 +21,18 @@ CRSP_DSI_FILE = "CRSP_dsi.parquet"
 
 # Authors' posted data (github.com/serhiykozak/SCS), stored in KOZAK_DIR_NAME.
 KOZAK_DIR_NAME = "kozak"
+
+# Pulls for the own-build anomaly characteristics (issues #17, #18, #47).
+COMPUSTAT_ANNUAL_ANOMALY_FILE = "Compustat_annual_anomalies.parquet"
+COMPUSTAT_QUARTERLY_ANOMALY_FILE = "Compustat_quarterly_anomalies.parquet"
+CRSP_LISTING_FILE = "CRSP_listing_dates.parquet"
+CRSP_MONTHLY_SHARES_FILE = "CRSP_monthly_shares.parquet"
+FF49_SIC_FILE = "FF49_sic_ranges.parquet"
+
+ANOMALY_PULL_OUTPUT_FILES = (
+    COMPUSTAT_ANNUAL_ANOMALY_FILE,
+    COMPUSTAT_QUARTERLY_ANOMALY_FILE,
+    CRSP_LISTING_FILE,
+    CRSP_MONTHLY_SHARES_FILE,
+    FF49_SIC_FILE,
+)
