@@ -20,30 +20,18 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Set up Python
-      id: setup-python
-      uses: actions/setup-python@v5
+    # uv installs the Python version in .python-version and caches downloaded
+    # packages between runs, keyed on uv.lock.
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v6
       with:
-        python-version-file: '.python-version'
+        enable-cache: true
+        cache-dependency-glob: uv.lock
 
-    # The cached virtual environment is keyed on the exact Python version and
-    # the pinned requirements, so a Python upgrade or a changed pin always
-    # builds a fresh environment instead of reusing an incompatible one.
-    - name: Cache Python environment
-      id: cache-python-env
-      uses: actions/cache@v4
-      with:
-        path: .venv
-        key: ${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-venv-${{ hashFiles('requirements.txt') }}
-
-    - name: Install Python environment
-      if: steps.cache-python-env.outputs.cache-hit != 'true'
-      run: |
-        python -m venv .venv
-        source .venv/bin/activate
-        pip install --upgrade pip
-        pip install -r requirements.txt
-        pip check
+    # --locked fails if uv.lock is out of date with pyproject.toml, so CI always
+    # tests exactly the committed, fully pinned environment.
+    - name: Install the environment
+      run: uv sync --locked
 
     # The authors' posted portfolios (github.com/serhiykozak/SCS) are public,
     # so CI downloads them and runs the replication tests against them. WRDS
@@ -57,9 +45,7 @@ jobs:
 
     - name: Download the authors' reference data
       if: steps.cache-reference-data.outputs.cache-hit != 'true'
-      run: |
-        source .venv/bin/activate
-        python src/pull_kozak_data.py
+      run: uv run --locked python src/pull_kozak_data.py
 
     # REQUIRE_REFERENCE_DATA=1 makes a test marked reference_data fail, not
     # skip, if its file is missing, so the replication checks cannot be
@@ -67,6 +53,4 @@ jobs:
     - name: Test with pytest
       env:
         REQUIRE_REFERENCE_DATA: "1"
-      run: |
-        source .venv/bin/activate
-        pytest -rs
+      run: uv run --locked pytest -rs
