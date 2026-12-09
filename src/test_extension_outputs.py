@@ -95,3 +95,26 @@ def test_a_portfolio_without_coverage_in_a_year_is_named_in_the_outputs(tmp_path
     assert "a3 in 2007" in summary
     assert "a3 in 2007" in (tmp_path / "extension_metrics.tex").read_text()
     assert eo.coverage_gaps(world(), SPEC) == {}
+
+
+def test_the_sensitivity_set_is_the_35_anomalies_built_before_the_switch():
+    assert len(eo.SENSITIVITY_35) == 35 and len(set(eo.SENSITIVITY_35)) == 35
+    assert {"mom12", "value", "strev", "noa"} <= set(eo.SENSITIVITY_35)
+    assert not {"sue", "betaarb", "shortint", "indmom"} & set(eo.SENSITIVITY_35)  # built later
+
+
+def test_subset_keeps_the_market_and_rejects_missing_portfolios():
+    table = world()
+    sub = eo.subset_table(table, ["a0", "a2"])
+    assert list(sub.columns) == ["rme", "r_a0", "r_a2"]
+    with pytest.raises(ValueError, match="lacks 1 of the requested portfolios"):
+        eo.subset_table(table, ["a0", "zz"])
+
+
+def test_sensitivity_run_writes_its_own_labelled_table(tmp_path):
+    metrics, _, _ = eo.build_sensitivity_35(world(), tmp_path, SPEC, anomalies=("a0", "a1", "a2", "a3"))
+    tex = (tmp_path / "extension_metrics_35.tex").read_text()
+    assert "\\label{tab:extension_35}" in tex and "Sensitivity check on the 4 anomalies" in tex
+    assert "issue \\#61" in tex
+    assert set(metrics["arm"]) == {"rolling", "fixed_kappa", "fixed_gamma"}
+    assert (tmp_path / "extension_metrics_35.parquet").is_file()

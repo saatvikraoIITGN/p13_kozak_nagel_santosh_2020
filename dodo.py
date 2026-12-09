@@ -350,6 +350,7 @@ def task_extension_outputs():
     names = [
         "extension_metrics.tex", "extension_metrics.parquet", "extension_kappa_path.png",
         "extension_kappa_path.html", "extension_kappa_path.parquet", "extension_summary.txt",
+        "extension_metrics_35.tex", "extension_metrics_35.parquet",
     ]
     return {
         "actions": ["python ./src/extension_outputs.py"],
@@ -360,6 +361,8 @@ def task_extension_outputs():
             "./src/evaluate_extension.py",
             "./src/extension_spec.py",
             "./src/scs_estimator.py",
+            "./src/calc_price_characteristics.py",
+            "./src/calc_compustat_characteristics.py",
             returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR),
         ],
         "clean": True,

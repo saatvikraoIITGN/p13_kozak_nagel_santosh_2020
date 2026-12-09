@@ -14,6 +14,10 @@ pre-registered metrics and win rule (``evaluate_extension.py``), and writes to
   fixed-gamma arm.
 - ``extension_summary.txt``: a few sentences, generated from the numbers, that
   say what the extension found.
+- ``extension_metrics_35.tex`` / ``.parquet``: the same comparison on the 35
+  anomalies built before the switch to all 50 (issue #61), as a sensitivity
+  check. The 35 are taken from the 50-anomaly table, so only the portfolio set
+  differs.
 
 No look-ahead in the scaling. The own-build table scales each portfolio to the
 market's volatility over the paper's sample (1973-2017), which overlaps the
@@ -34,6 +38,7 @@ evaluation window (for example a characteristic that cannot be computed in the
 last year because a source ends early) is named in the caption and the summary.
 """
 
+import dataclasses
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -41,8 +46,15 @@ import pandas as pd
 
 import evaluate_extension as ev
 import walk_forward as wf
+from calc_compustat_characteristics import IMPLEMENTED as _COMPUSTAT_ANNUAL
+from calc_price_characteristics import IMPLEMENTED as _CRSP_ONLY
 from extension_spec import EXTENSION
 from returns_table import MARKET_COLUMN, portfolio_columns
+
+# The 35 anomalies built before the switch to all 50 (issue #61): the CRSP-only
+# and the Compustat-annual characteristics. Taken from the modules that define
+# them, so the list cannot drift from what was built.
+SENSITIVITY_35 = tuple(_CRSP_ONLY) + tuple(_COMPUSTAT_ANNUAL)
 
 WINDOW_LABELS = {"covid": "COVID-19", "pre_covid": "Pre-COVID", "post_covid": "Post-COVID"}
 ARM_LABELS = {"rolling": "Rolling $\\kappa$", "fixed_kappa": "Fixed $\\kappa$", "fixed_gamma": "Fixed $\\gamma$"}
@@ -124,7 +136,7 @@ def run_extension(table, spec=EXTENSION):
     return result, metrics, verdicts, bootstrap
 
 
-def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION, gaps=None):
+def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION, gaps=None, title="Extension", label="tab:extension"):
     """LaTeX table of R^2 and Sharpe by window and arm, with the verdict and bootstrap range."""
     main = verdicts[verdicts["reference"] == "fixed_kappa"].set_index("window")
     boot = bootstrap.set_index("window")
@@ -135,7 +147,7 @@ def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION, gaps=None):
     )
     covid = main.loc["covid"]
     caption = (
-        "Extension: out-of-sample cross-sectional $R^2$ and annualized Sharpe ratio of the SDF portfolio for "
+        f"{title}: out-of-sample cross-sectional $R^2$ and annualized Sharpe ratio of the SDF portfolio for "
         "each arm and evaluation window, on the own-build portfolios. The rolling arm re-chooses $\\kappa$ every "
         "month; the fixed arm holds the $\\kappa$ chosen on data through "
         f"{spec.baseline_train_end:%Y}. Under the pre-registered rule (rolling must be better on both metrics), "
@@ -147,7 +159,7 @@ def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION, gaps=None):
         + _gap_text(gaps or {})
     ).strip()
     lines = [
-        "\\begin{table}[htbp]", "\\centering", "\\small", f"\\caption{{{caption}}}", "\\label{tab:extension}",
+        "\\begin{table}[htbp]", "\\centering", "\\small", f"\\caption{{{caption}}}", f"\\label{{{label}}}",
         "\\begin{tabular}{llrrlrr}", "\\toprule",
         " & & & & & \\multicolumn{2}{c}{Bootstrap range, rolling $-$ fixed} \\\\",
         "Window & Arm & $R^2$ & Sharpe & Verdict vs fixed $\\kappa$ & $R^2$ & Sharpe \\\\", "\\midrule",
@@ -237,6 +249,35 @@ def build_extension_outputs(table, output_dir, spec=EXTENSION):
     return metrics, verdicts, bootstrap, path, summary
 
 
+def subset_table(table, anomalies):
+    """The returns table restricted to ``anomalies`` (plus the market and other non-portfolio columns)."""
+    wanted = [f"r_{name}" for name in anomalies]
+    missing = [c for c in wanted if c not in table.columns]
+    if missing:
+        raise ValueError(f"The returns table lacks {len(missing)} of the requested portfolios: {missing[:5]}")
+    others = [c for c in table.columns if c not in portfolio_columns(table)]
+    return table[others + wanted]
+
+
+def build_sensitivity_35(table, output_dir, spec=EXTENSION, anomalies=SENSITIVITY_35):
+    """Run the extension on the 35 anomalies built before the switch to 50, and write its table."""
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    sub = subset_table(table, anomalies)
+    spec_35 = dataclasses.replace(spec, n_portfolios=len(anomalies))
+    _, metrics, verdicts, bootstrap = run_extension(sub, spec_35)
+    gaps = coverage_gaps(sub, spec_35)
+    title = (
+        f"Sensitivity check on the {len(anomalies)} anomalies built before the switch to all "
+        f"{spec.n_portfolios} (issue \\#61)"
+    )
+    metrics.to_parquet(output_dir / "extension_metrics_35.parquet", index=False)
+    (output_dir / "extension_metrics_35.tex").write_text(
+        metrics_tex(metrics, verdicts, bootstrap, spec_35, gaps, title=title, label="tab:extension_35")
+    )
+    return metrics, verdicts, bootstrap
+
+
 def _png_page(png, html):
     """A minimal HTML page that embeds the figure, for the ChartBook site."""
     from base64 import b64encode
@@ -256,6 +297,7 @@ if __name__ == "__main__":
     data_dir = Path(config("DATA_DIR"))
     own = load_returns_table(returns_table_path("anom50", "own", "daily", data_dir=data_dir))
     out = build_extension_outputs(own, Path(config("OUTPUT_DIR")))
+    build_sensitivity_35(own, Path(config("OUTPUT_DIR")))
     print(out[0].round(3).to_string(index=False))
     print(out[1].round(3).to_string(index=False))
     print(out[4])
