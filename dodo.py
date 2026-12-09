@@ -305,6 +305,7 @@ def task_build_chartbook_site():
         "task_dep": [
             "run_notebooks",
             "report_own_results",
+            "extension_outputs",  # the extension tables and figure registered in chartbook.toml
         ],
         "clean": True,
     }
@@ -431,6 +432,8 @@ def task_extension_outputs():
             "./src/calc_compustat_characteristics.py",
             returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR),
         ],
+        # the 50-anomaly own-build table is produced by extract_base_portfolios:anom50
+        "task_dep": ["extract_base_portfolios:anom50"],
         "clean": True,
     }
 
