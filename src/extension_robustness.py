@@ -104,51 +104,73 @@ def robustness_summary(results):
     return out
 
 
-def summary_text(results):
-    """Generated sentences on which conclusions survive which variation."""
-    main = results[results["reference"] == "fixed_kappa"]
+REFERENCE_LABELS = {"fixed_kappa": "fixed kappa", "fixed_gamma": "fixed gamma"}
+
+
+def _reference_sentence(results, reference):
+    """One generated sentence for rolling versus ``reference``: wins per window and baseline flips."""
+    part = results[results["reference"] == reference]
     summary = robustness_summary(results)
-    summary = summary[summary["reference"] == "fixed_kappa"].set_index("window")
-    parts = []
-    for window in ev.windows():
-        n, k = int(summary.loc[window, "variants_rolling_better"]), int(summary.loc[window, "variants"])
-        parts.append(f"{window.replace('_', '-')}: {n} of {k}")
-    baseline = main[main["variant"] == "baseline"].set_index("window")["rolling_better"]
-    base_wins = [w for w in baseline.index if baseline[w]]
-    flips = main[main["variant"] != "baseline"]
-    flipped = sorted({(r.variant, r.window) for r in flips.itertuples() if r.rolling_better != bool(baseline[r.window])})
-    text = (
-        "Robustness (rolling vs fixed kappa; rolling must be better on both metrics): number of variants, "
-        "including the baseline, in which rolling wins each window: " + "; ".join(parts) + ". "
-        + ("In the baseline rolling wins: " + ", ".join(w.replace("_", "-") for w in base_wins) + ". " if base_wins else "In the baseline rolling wins no window. ")
+    summary = summary[summary["reference"] == reference].set_index("window")
+    counts = "; ".join(
+        f"{window.replace('_', '-')}: {int(summary.loc[window, 'variants_rolling_better'])} of {int(summary.loc[window, 'variants'])}"
+        for window in ev.windows()
     )
+    baseline = part[part["variant"] == "baseline"].set_index("window")["rolling_better"]
+    base_wins = [w.replace("_", "-") for w in baseline.index if baseline[w]]
+    flipped = sorted(
+        {(r.variant, r.window) for r in part[part["variant"] != "baseline"].itertuples()
+         if r.rolling_better != bool(baseline[r.window])}
+    )
+    text = (
+        f"Rolling versus {REFERENCE_LABELS[reference]} (rolling must be better on both metrics): "
+        f"variants, including the baseline, in which rolling wins each window: {counts}. "
+    )
+    text += ("In the baseline rolling wins: " + ", ".join(base_wins) + ". ") if base_wins else "In the baseline rolling wins no window. "
     if flipped:
-        text += "Variants that change a baseline verdict: " + "; ".join(f"{v} in {w.replace('_', '-')}" for v, w in flipped) + "."
+        text += "Variants that change a baseline verdict: " + "; ".join(
+            f"{v} in {w.replace('_', '-')}" for v, w in flipped) + "."
     else:
         text += "No variant changes a baseline verdict."
     return text
 
 
+def summary_text(results):
+    """Generated sentences on which conclusions survive which variation, for both reference arms."""
+    return "Robustness. " + " ".join(
+        _reference_sentence(results, reference) for reference in REFERENCE_LABELS if reference in set(results["reference"])
+    )
+
+
 def robustness_tex(results):
-    """LaTeX table: rolling-minus-fixed-kappa differences and verdict per variant and window."""
-    main = results[results["reference"] == "fixed_kappa"]
+    """LaTeX table: rolling-minus-fixed differences and verdict per variant and window, against both fixed arms."""
+    wide = results.pivot_table(index=["variant", "window"], columns="reference",
+                               values=["r2_diff", "sharpe_diff", "rolling_better"], aggfunc="first", sort=False)
     lines = [
         "\\begin{table}[htbp]", "\\centering", "\\small",
-        "\\caption{Robustness of the extension: rolling minus fixed $\\kappa$ in out-of-sample $R^2$ and Sharpe ratio, "
-        "one change at a time from the baseline (expanding window, monthly re-estimation, all anomalies). "
-        "``Better'' means higher on both metrics (the pre-registered rule). "
+        "\\caption{Robustness of the extension: rolling minus fixed in out-of-sample $R^2$ and Sharpe ratio, "
+        "against the fixed-$\\kappa$ and the fixed-$\\gamma$ arms, one change at a time from the baseline "
+        "(expanding window, monthly re-estimation, all anomalies). "
+        "``Better'' means higher on both metrics (the pre-registered rule); ``no'' means no clear improvement. "
         "Principal components were not tried.}",
         "\\label{tab:extension_robustness}",
-        "\\begin{tabular}{llrrl}", "\\toprule",
-        "Variant & Window & $\\Delta R^2$ & $\\Delta$ Sharpe & Verdict \\\\", "\\midrule",
+        "\\begin{tabular}{llrrlrrl}", "\\toprule",
+        " & & \\multicolumn{3}{c}{vs fixed $\\kappa$} & \\multicolumn{3}{c}{vs fixed $\\gamma$} \\\\",
+        "Variant & Window & $\\Delta R^2$ & $\\Delta$ Sharpe & Verdict & $\\Delta R^2$ & $\\Delta$ Sharpe & Verdict \\\\",
+        "\\midrule",
     ]
-    for variant in main["variant"].unique():
-        for i, row in enumerate(main[main["variant"] == variant].itertuples()):
-            name = variant.replace("_", " ") if i == 0 else ""
-            verdict = "better" if row.rolling_better else "no clear improvement"
-            lines.append(f"{name} & {row.window.replace('_', '-')} & {row.r2_diff:+.2f} & {row.sharpe_diff:+.2f} & {verdict} \\\\")
-        lines.append("\\addlinespace")
-    lines[-1] = "\\bottomrule"
+    shown = None
+    for (variant, window), row in wide.iterrows():
+        name = variant.replace("_", " ") if variant != shown else ""
+        if variant != shown and shown is not None:
+            lines.append("\\addlinespace")
+        shown = variant
+        cells = []
+        for ref in ("fixed_kappa", "fixed_gamma"):
+            cells += [f"{row[('r2_diff', ref)]:+.2f}", f"{row[('sharpe_diff', ref)]:+.2f}",
+                      "better" if row[("rolling_better", ref)] else "no"]
+        lines.append(f"{name} & {window.replace('_', '-')} & " + " & ".join(cells) + " \\\\")
+    lines.append("\\bottomrule")
     return "\n".join(lines + ["\\end{tabular}", "\\end{table}", ""])
 
 

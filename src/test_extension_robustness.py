@@ -21,14 +21,23 @@ def test_well_matched_applies_the_pre_registered_threshold_inclusively():
     assert er.well_matched(v) == ["a0", "a1", "a4"]
 
 
-def test_variant_specs_change_only_the_named_parameter():
-    base = er.variant_spec("baseline", SPEC)
-    assert er.variant_spec("window_5y", SPEC).rolling_window_months == 60
-    assert er.variant_spec("window_5y", SPEC).window_type == "rolling"
-    assert er.variant_spec("reestimate_annual", SPEC).reestimation_months == 12
-    changed = dataclasses.asdict(er.variant_spec("reestimate_quarterly", SPEC))
-    expected = dataclasses.asdict(base) | {"reestimation_months": 3}
-    assert changed == expected
+@pytest.mark.parametrize(
+    "name, change",
+    [
+        ("window_5y", {"window_type": "rolling", "rolling_window_months": 60}),
+        ("window_10y", {"window_type": "rolling", "rolling_window_months": 120}),
+        ("reestimate_quarterly", {"reestimation_months": 3}),
+        ("reestimate_annual", {"reestimation_months": 12}),
+        ("baseline", {}),
+        ("well_matched_only", {}),
+    ],
+)
+def test_every_variant_spec_changes_only_the_named_parameters(name, change):
+    expected = dataclasses.asdict(SPEC) | change
+    assert dataclasses.asdict(er.variant_spec(name, SPEC)) == expected
+
+
+def test_unknown_variant_is_rejected():
     with pytest.raises(ValueError, match="Unknown variant"):
         er.variant_spec("nope", SPEC)
 
@@ -43,10 +52,15 @@ def test_run_variants_reports_every_variant_window_and_reference_and_baseline_ma
     assert results.groupby("variant")["window"].nunique().eq(3).all()
     assert results.loc[results["variant"] == "well_matched_only", "n_portfolios"].eq(5).all()
     _, metrics, verdicts, _ = eo.run_extension(table, SPEC)
-    base = results[(results["variant"] == "baseline") & (results["reference"] == "fixed_kappa")].set_index("window")
-    main = verdicts[verdicts["reference"] == "fixed_kappa"].set_index("window")
-    assert base["r2_diff"].round(12).equals(main["r2_diff"].round(12))
-    assert (base["rolling_better"] == main["verdict"].str.endswith("better")).all()
+    for reference in ("fixed_kappa", "fixed_gamma"):
+        base = results[(results["variant"] == "baseline") & (results["reference"] == reference)].set_index("window")
+        main = verdicts[verdicts["reference"] == reference].set_index("window")
+        assert base["r2_diff"].round(12).equals(main["r2_diff"].round(12)), reference
+        assert base["sharpe_diff"].round(12).equals(main["sharpe_diff"].round(12)), reference
+        assert (base["rolling_better"] == main["verdict"].str.endswith("better")).all(), reference
+    # every variant has all three windows against both references
+    counts = results.groupby(["variant", "reference"])["window"].nunique()
+    assert len(counts) == len(er.VARIANT_NAMES) * 2 and (counts == 3).all()
 
 
 def test_well_matched_variant_needs_the_validation_table():
@@ -66,4 +80,12 @@ def test_summary_counts_and_text_report_flips_against_the_baseline():
     assert s.loc["covid", "variants_rolling_better"] == 2 and s.loc["pre_covid", "variants_rolling_better"] == 1
     text = er.summary_text(results)
     assert "covid: 2 of 2" in text and "window_5y in pre-covid" in text
-    assert "better" in er.robustness_tex(results) or "no clear" in er.robustness_tex(results)
+    # both reference arms are reported in the text and the table
+    results_gamma = results.assign(reference="fixed_gamma", rolling_better=~results["rolling_better"])
+    both = pd.concat([results, results_gamma], ignore_index=True)
+    both_text = er.summary_text(both)
+    assert "versus fixed kappa" in both_text and "versus fixed gamma" in both_text
+    assert "covid: 0 of 2" in both_text  # the gamma arm's counts are separate from the kappa arm's
+    tex = er.robustness_tex(both)
+    assert "vs fixed $\\kappa$" in tex and "vs fixed $\\gamma$" in tex
+    assert tex.count("better") >= 6 and tex.count("\\\\") >= 8
