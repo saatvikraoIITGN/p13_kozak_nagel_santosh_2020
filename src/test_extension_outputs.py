@@ -1,0 +1,68 @@
+"""Tests for the extension outputs, on the synthetic walk-forward world."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import extension_outputs as eo
+from test_evaluate_extension import SPEC
+from test_walk_forward import world
+
+
+def test_rescaling_uses_only_data_through_the_training_end():
+    table = world()
+    end = SPEC.baseline_train_end
+    scaled = eo.rescale_through(table, end)
+    before = scaled.index <= pd.Timestamp(end)
+    names = [c for c in table if c.startswith("r_")]
+    # every portfolio has the market's volatility over the training window
+    np.testing.assert_allclose(scaled.loc[before, names].std(), scaled.loc[before, "rme"].std())
+    # changing data after the training end does not change the scale factors
+    altered = table.copy()
+    altered.loc[~before, names] *= 7.0
+    ratio_base = scaled[names] / table[names]
+    ratio_altered = eo.rescale_through(altered, end)[names] / altered[names]
+    np.testing.assert_allclose(ratio_base.iloc[0], ratio_altered.iloc[0])
+    assert (scaled["rme"] == table["rme"]).all()
+
+
+def test_rescaling_rejects_a_portfolio_without_variation():
+    table = world()
+    table["r_a0"] = 0.0
+    with pytest.raises(ValueError, match="no variation"):
+        eo.rescale_through(table, SPEC.baseline_train_end)
+
+
+def test_outputs_are_written_with_generated_captions_and_text(tmp_path):
+    metrics, verdicts, _, path, summary = eo.build_extension_outputs(world(), tmp_path, SPEC)
+    for name in ("extension_metrics.tex", "extension_metrics.parquet", "extension_kappa_path.png",
+                 "extension_kappa_path.html", "extension_kappa_path.parquet", "extension_summary.txt"):
+        assert (tmp_path / name).is_file(), name
+    tex = (tmp_path / "extension_metrics.tex").read_text()
+    assert "\\begin{tabular}" in tex and "\\label{tab:extension}" in tex
+    # one row per (window, arm) in the table body
+    body = tex.split("\\midrule")[1].split("\\bottomrule")[0]
+    assert body.count("\\\\") == len(metrics)
+    # the caption states the COVID-window difference that is in the verdicts
+    covid = verdicts[(verdicts["window"] == "covid") & (verdicts["reference"] == "fixed_kappa")].iloc[0]
+    assert f"{abs(covid['r2_diff']):.2f}" in tex
+    assert f"{covid['r2_diff']:+.2f}" in summary and str(len(path)) in summary
+    assert (tmp_path / "extension_summary.txt").read_text().strip() == summary
+
+
+def test_caption_names_the_windows_the_rolling_arm_wins():
+    metrics = pd.DataFrame(
+        [{"window": w, "arm": a, "n_days": 10, "oos_r2": r2, "oos_sharpe": sr}
+         for w in ("covid", "pre_covid", "post_covid")
+         for a, r2, sr in (("rolling", 0.3, 1.0), ("fixed_kappa", 0.2, 0.5), ("fixed_gamma", 0.2, 0.5))]
+    )
+    import evaluate_extension as ev
+
+    verdicts = pd.concat([ev.verdicts(metrics, reference="fixed_kappa"), ev.verdicts(metrics, reference="fixed_gamma")])
+    bootstrap = pd.DataFrame(
+        [{"window": w, "r2_diff_p05": -0.1, "r2_diff_p95": 0.2, "sharpe_diff_p05": -0.1, "sharpe_diff_p95": 0.3}
+         for w in ("covid", "pre_covid", "post_covid")]
+    )
+    tex = eo.metrics_tex(metrics, verdicts, bootstrap, SPEC)
+    assert "the rolling arm wins the COVID-19 window, the Pre-COVID window, the Post-COVID window" in tex
+    assert "higher by 0.10" in tex
