@@ -18,7 +18,7 @@ Variable guide (Compustat item names):
 - income statement: sale, revt, cogs, gp, xsga, xint, ebit, ib, ni, dp
 - cash flow and payout: capx, dltis, prstkc, sstk, dvt, dvc, oancf
 - other: sich (historical SIC), fyear, datadate
-- quarterly: ibq, atq, ceqq, seqq, txditcq, pstkq, pstkrq, saleq, rdq (report
+- quarterly: ibq, epspxq (EPS excluding extraordinary items, for SUE), atq, ceqq, seqq, txditcq, pstkq, pstkrq, saleq, rdq (report
   date, for the one-month reporting lag), fyearq, fqtr
 """
 
@@ -44,7 +44,7 @@ ANNUAL_COLUMNS = [
 
 QUARTERLY_COLUMNS = [
     "gvkey", "datadate", "rdq", "fyearq", "fqtr",
-    "ibq", "atq", "ceqq", "seqq", "txditcq", "pstkq", "pstkrq", "saleq",
+    "ibq", "epspxq", "atq", "ceqq", "seqq", "txditcq", "pstkq", "pstkrq", "saleq",
 ]
 
 STANDARD_FILTER = """
