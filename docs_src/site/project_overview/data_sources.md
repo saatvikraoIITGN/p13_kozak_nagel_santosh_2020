@@ -14,7 +14,7 @@ first author. No raw data are stored in the repository; everything under
 | CRSP stock files (CIZ format) | WRDS | Monthly and daily | Returns, prices, shares, delisting returns |
 | CRSP/Compustat fundamentals and link table | WRDS | Annual and quarterly | Accounting characteristics used to form anomalies |
 | CRSP market and index returns | WRDS | Daily | Reconciliation target for data validation |
-| Fama-French factors | Ken French's data library | Daily and monthly | Benchmarks for Table 4 alphas |
+| Fama-French factors | WRDS (`ff` library) | Daily and monthly | Benchmarks for Table 4 alphas |
 | Author anomaly portfolios | github.com/serhiykozak/SCS | Daily | Reference inputs for the Python port |
 
 ## Sample windows

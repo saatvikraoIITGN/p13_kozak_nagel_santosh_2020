@@ -41,14 +41,26 @@ performance when market conditions change, for example in the COVID-19 crash.
 
 The fixed arm holds **kappa** constant. As a robustness arm we instead hold
 gamma = tau / (kappa^2 T) constant; the two differ when volatility spikes
-because gamma moves with tr(Sigma). The comparison uses the 50 anomaly
-portfolios. We compare out-of-sample performance with the COVID-19 period
-(2020-2021) as the main regime and other market periods as comparisons. Both
-models use only information available before the evaluation period (no
-look-ahead). Details to be fixed before results are computed (and recorded in
-`src/extension_spec.py`): the fixed baseline sample, the re-estimation
-frequency and window type, the exact evaluation windows, the metrics, and the
-rule for declaring one approach better.
+because gamma moves with tr(Sigma). Both models use only information available
+before each evaluation day (no look-ahead; tested in `src/test_walk_forward.py`).
+
+**Frozen design** (recorded in `src/extension_spec.py` before any extension
+result was computed; confirmed 2026-12-06, issue #55):
+
+- *Portfolios:* the 50 own-built anomaly portfolios, because the authors' posted
+  data end in 2017. The design was first set on the 35 anomalies built at the
+  time; on 2026-12-09, once all 50 existed, issue #61 switched to the full 50
+  (the paper's set) before any result on the 50 was computed. The earlier
+  35-anomaly run is reported as a sensitivity check, not hidden.
+- *Fixed arm:* kappa chosen once by cross-validation on data through
+  2014-12-31.
+- *Rolling arm:* kappa re-chosen by cross-validation every month on an
+  expanding window of data available before that month.
+- *Evaluation windows:* COVID-19 2020-01 to 2021-12 (main), with 2015-2019 and
+  2022-2025 as comparisons.
+- *Metrics:* out-of-sample cross-sectional R^2 and out-of-sample Sharpe ratio.
+- *Win rule:* rolling beats fixed in a window only if it is higher on **both**
+  metrics; any other outcome is reported as "no clear improvement".
 
 **Who would use it.** A quantitative researcher who wants a sanity check of the
 shrinkage approach on recent data, or who wants to run walk-forward tests of
@@ -65,7 +77,9 @@ Each check runs as an automated pipeline test with tolerances fixed in advance
 (`src/validation_tolerances.py`):
 
 - Market return computed from CRSP stock data versus the published CRSP
-  value-weighted market return.
+  value-weighted market return. The WRDS index
+  table (`crsp.dsi`) ends 2024-12-31 (issue #39), so this check cannot cover
+  2025; data after that date are checked by the other tests only.
 - No missing trading days, especially during the March 2020 crash.
 - Long-short anomaly portfolio weights have the intended net exposure of zero.
 - The paper's market-cap filter (excludes stocks below 0.01% of total market
@@ -85,19 +99,52 @@ You must have TeX Live (or another LaTeX distribution providing `latexmk` and
 [Windows](https://tug.org/texlive/windows.html#install),
 [macOS](https://tug.org/mactex/mactex-download.html).
 
-First, create a virtual environment and activate it:
+The project uses **Python 3.12** and [uv](https://docs.astral.sh/uv/) for
+dependency management. Install uv
+([instructions](https://docs.astral.sh/uv/getting-started/installation/)), then
+create the environment from the lock file:
 ```bash
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+uv sync --locked
 ```
-Then install the dependencies:
+This installs Python 3.12 if needed (the version is in `.python-version`) and
+the exact package versions in `uv.lock` into `.venv`. Run every command through
+`uv run` (for example `uv run doit`), or activate the environment with
+`source .venv/bin/activate` (Windows: `.venv\Scripts\activate`).
+
+The full data pipeline pulls CRSP and Compustat data from WRDS. Each person
+running those pulls needs their own WRDS account and access; do not share or
+commit passwords, tokens, or other credentials. Copy `.env.example` to `.env`
+and replace the example `WRDS_USERNAME` with your own username. The WRDS
+connection may prompt for your password if you have not configured local
+credentials. `.env` is ignored by Git. A clean clone can run the non-WRDS tests
+without credentials, but running the WRDS data-pull tasks requires WRDS access.
+
+To estimate Table 1(a) on the authors' daily anomaly portfolios, first download
+the authors' posted files (including
+[`managed_portfolios_anom_d_50.csv`](https://raw.githubusercontent.com/serhiykozak/SCS/master/Data/Instruments/managed_portfolios_anom_d_50.csv))
+into the ignored `_data/kozak` directory, then run:
 ```bash
-pip install -r requirements.txt
+uv run doit pull:kozak
+uv run python src/table_1a.py
 ```
+The script reports the selected shrinkage parameter, the top factors, and a
+comparison with the published Table 1(a) values using the fixed `REFERENCE`
+tolerances. The estimator follows the authors' public SCS MATLAB
+[L2](https://github.com/serhiykozak/SCS/blob/master/SCS_L2est.m) and
+[cross-validation](https://github.com/serhiykozak/SCS/blob/master/cross_validate.m)
+implementation; this benchmark run does not replace the project's independent
+CRSP/Compustat portfolio build.
+
+Data pull tasks (`doit pull`): `crsp_stock` and `crsp_compustat` (monthly CRSP,
+Compustat, link table, Fama-French) and `crsp_daily` (daily CRSP stock file, one
+parquet per year, plus the daily market index) need WRDS. The `kozak` task
+downloads the authors' posted portfolios and Fama-French files from
+github.com/serhiykozak/SCS and needs no credentials. Everything lands in the
+gitignored `_data` folder.
 
 Finally, run the project tasks:
 ```bash
-doit
+uv run doit
 ```
 And that's it!
 
@@ -108,15 +155,46 @@ And that's it!
 
 You can run the unit test, including doctests, with the following command:
 ```
-pytest --doctest-modules
+uv run pytest --doctest-modules
 ```
 
-You can build the documentation with:
+Tests marked `reference_data` check the replication against the authors'
+posted portfolios. They skip if `_data/kozak` is empty; run `uv run doit pull:kozak`
+(no credentials needed) to enable them. CI downloads these files and sets
+`REQUIRE_REFERENCE_DATA=1`, which turns a missing file into a test failure
+instead of a skip. Tests that need WRDS data are always skipped in CI.
+
+#### ChartBook site
+
+Build the ChartBook site (into `docs/`) with:
+```bash
+uv run doit build_chartbook_site
 ```
-rm ./src/.pytest_cache/README.md
-jupyter-book build -W ./
+This first builds every dataframe, chart and notebook registered in
+`chartbook.toml`, then the site, and needs no WRDS access for the parts built
+from the authors' public data. Open `docs/index.html` to view it.
+
+On a fresh clone ChartBook prints a warning that the folder "is not a pipeline
+you trust". It is harmless here: an untrusted build renders every page, and
+trusting the folder (`chartbook trust`) only adds a link to your local copy of
+the site, so no `chartbook trust` step is needed.
+
+#### Publishing the site (GitHub Pages)
+
+The published site is built locally and pushed to the `gh-pages` branch, which
+GitHub Pages serves. It is not built in CI because most of it (the update, the
+extension, the own-build portfolios and the data validation) needs WRDS data.
+After the full pipeline has run, publish with:
+```bash
+uv run doit publish_site
 ```
-Use `del` instead of rm on Windows
+This rebuilds the site, then commits `docs/` to `gh-pages` with a
+`source_commit.txt` recording the commit of `main` it was built from. Run it
+from a clean, up-to-date `main`. Plain `doit` never publishes.
+
+When `main` moves past the published commit, the "Site freshness reminder"
+workflow opens an issue titled "Site is out of date: run doit publish_site",
+and closes it once the site is published again.
 
 
 #### Setting Environment Variables
@@ -215,15 +293,22 @@ loaded by importing `config`.
 
 ### Dependencies and Virtual Environments
 
-#### Working with `pip` requirements
+#### Working with uv
 
-This project uses `pip` with a virtual environment. Install requirements with:
+`pyproject.toml` lists the packages the project uses directly, and `uv.lock`
+pins every package, including indirect dependencies, so a clean clone installs
+exactly the environment the pipeline was tested with. These two files are the
+source of truth; CI runs `uv sync --locked`, which fails if the lock is out of
+date.
+
+To add or upgrade a package:
 ```bash
-pip install -r requirements.txt
+uv add "package==1.2.3"   # updates pyproject.toml and uv.lock
+uv run pytest
 ```
-
-To update the requirements file after adding new packages:
+Then regenerate `requirements.txt`, which is kept only for people who prefer
+`pip install -r requirements.txt`:
 ```bash
-pip freeze > requirements.txt
+uv export --format requirements.txt --no-hashes --no-emit-project -o requirements.txt
 ```
-
+Note that `wrds` requires `pandas<2.3`, so pandas stays on 2.2.x.

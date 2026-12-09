@@ -8,6 +8,7 @@ Replication, update, and extension of Kozak, Nagel, and Santosh (2020), "Shrinki
 |---------|-------------|
 | Goals | Project objectives and success criteria |
 | Data Sources | Description of datasets and how they are obtained |
+| Returns-Table Format | Schema and naming for portfolio return tables |
 | Methodology | Approach, methods, and implementation details |
 
 ```{toctree}
@@ -16,6 +17,7 @@ Replication, update, and extension of Kozak, Nagel, and Santosh (2020), "Shrinki
 
 project_overview/goals
 project_overview/data_sources
+project_overview/returns_table_format
 project_overview/methodology
 ```
 
