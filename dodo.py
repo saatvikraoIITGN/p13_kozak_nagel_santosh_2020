@@ -306,6 +306,7 @@ def task_build_chartbook_site():
             "run_notebooks",
             "report_own_results",
             "extension_outputs",  # the extension tables and figure registered in chartbook.toml
+            "extension_robustness",  # robustness table registered in chartbook.toml
         ],
         "clean": True,
     }
