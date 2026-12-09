@@ -39,6 +39,7 @@ from wrds_outputs import (
 DATA_DIR = Path(config("DATA_DIR"))
 START_DATE = config("START_DATE")
 END_DATE = config("END_DATE")
+CRSP_INDEX_END_DATE = config("CRSP_INDEX_END_DATE")
 
 # Raw CIZ column -> name used downstream (same renames as the monthly pull).
 DAILY_COLUMN_RENAMES = {
@@ -143,7 +144,7 @@ def pull_CRSP_daily(
 
 def pull_CRSP_daily_index(
     start_date=START_DATE,
-    end_date=END_DATE,
+    end_date=CRSP_INDEX_END_DATE,
     wrds_username=None,
 ):
     """Pull the CRSP daily market index (vwretd, ewretd, ...) from crsp.dsi."""

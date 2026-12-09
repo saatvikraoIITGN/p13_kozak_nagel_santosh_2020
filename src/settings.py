@@ -164,7 +164,9 @@ else:
 # PAPER_FF25_START (1926), independent of START_DATE.
 START_DATE = datetime(1960, 1, 1)
 # Most recent full year assumed available on WRDS for the update.
-END_DATE = datetime(2024, 12, 31)
+END_DATE = datetime(2025, 12, 31)
+# The CRSP daily index table stops before the end of the project sample.
+CRSP_INDEX_END_DATE = datetime(2024, 12, 31)
 
 # Sample boundaries from Kozak, Nagel, and Santosh (2020).
 PAPER_ANOMALY_START = datetime(1973, 11, 1)  # 50 anomaly portfolios
@@ -179,6 +181,7 @@ PAPER_TRAIN_END = datetime(2004, 12, 31)
 LOCKED_CONSTANTS = {
     "START_DATE": START_DATE,
     "END_DATE": END_DATE,
+    "CRSP_INDEX_END_DATE": CRSP_INDEX_END_DATE,
     "PAPER_ANOMALY_START": PAPER_ANOMALY_START,
     "PAPER_WFR_START": PAPER_WFR_START,
     "PAPER_ANOMALY_INTERACTIONS_START": PAPER_ANOMALY_INTERACTIONS_START,
