@@ -85,6 +85,21 @@ def _training_rows(index, start, window_type, window_months):
     return mask
 
 
+def _check_no_look_ahead(index, train, test, start):
+    """Fail loudly if a block's training rows are not all strictly before its test rows.
+
+    The training mask is built to end before ``start``; this guard makes any
+    future change that breaks that rule raise instead of silently leaking data.
+    """
+    if not train.any():
+        raise ValueError(f"No training rows before the block starting {start:%Y-%m-%d}.")
+    last_train = index[train].max()
+    if last_train >= start or (test.any() and last_train >= index[test].min()):
+        raise RuntimeError(
+            f"Look-ahead: the block starting {start:%Y-%m-%d} trains on data up to {last_train:%Y-%m-%d}."
+        )
+
+
 def _fit(returns, market, penalty_rule, freq):
     """Fit the L2 SDF on training data under ``penalty_rule``.
 
@@ -146,6 +161,7 @@ def walk_forward(table, spec=EXTENSION, freq=se.FREQ_DAILY, arms=ARMS):
         test = index >= start
         if end is not None:
             test &= index < end
+        _check_no_look_ahead(index, train, test, start)
         row = {"start": start, "n_train": int(train.sum()), "n_test": int(test.sum())}
         block = {}
         for arm in arms:
