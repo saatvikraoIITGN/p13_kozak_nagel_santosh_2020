@@ -305,6 +305,7 @@ def task_build_chartbook_site():
         "task_dep": [
             "run_notebooks",
             "report_own_results",
+            "extension_outputs",  # the extension tables and figure registered in chartbook.toml
         ],
         "clean": True,
     }
@@ -468,6 +469,32 @@ def task_replication_table_1a():
             DATA_DIR / KOZAK_DIR_NAME / "managed_portfolios_anom_d_50.csv",
         ],
         "task_dep": ["pull:kozak"],
+        "clean": True,
+    }
+
+
+def task_extension_outputs():
+    """Extension: walk-forward fixed vs rolling kappa, evaluated on the pre-registered windows"""
+    names = [
+        "extension_metrics.tex", "extension_metrics.parquet", "extension_kappa_path.png",
+        "extension_kappa_path.html", "extension_kappa_path.parquet", "extension_summary.txt",
+        "extension_metrics_35.tex", "extension_metrics_35.parquet",
+    ]
+    return {
+        "actions": ["python ./src/extension_outputs.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/extension_outputs.py",
+            "./src/walk_forward.py",
+            "./src/evaluate_extension.py",
+            "./src/extension_spec.py",
+            "./src/scs_estimator.py",
+            "./src/calc_price_characteristics.py",
+            "./src/calc_compustat_characteristics.py",
+            returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR),
+        ],
+        # the 50-anomaly own-build table is produced by extract_base_portfolios:anom50
+        "task_dep": ["extract_base_portfolios:anom50"],
         "clean": True,
     }
 
