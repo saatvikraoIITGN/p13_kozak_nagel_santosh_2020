@@ -132,32 +132,26 @@ The original training and evaluation cutoff dates are retained.
   interpreted as independent partial replications rather
   than exact numerical reproductions.
 
-## Remaining integration requirements (for coordination with other PR owners)
+## Integration status
 
-- This branch does not contain `src/table_4.py` or `test_table_4.py`
-  (PR #63); `table_4_own.py` and its doit task need them.
-- The daily Fama-French pull task (`task_pull_ff_daily`, PR #65) is not
-  on this branch, so `FF_factors_daily.parquet` has no producing task.
-- PR #65's `own_build_returns_table` task targets the same
-  `returns_anom50_own_daily.parquet` as `extract_base_portfolios:anom50`,
-  and `own_build.py` as a script builds the 35-anomaly subset
-  (`extended=False`). These must be reconciled so the 50-portfolio file is
-  never overwritten. PR #65/#67/#71 text and the extension spec still
-  refer to 35 anomalies.
-- Report slots (`\inputifexists`, PR #70), Chartbook registration
-  conventions (`chartbook_output_files()`, PR #72), and overlapping
-  `pull_compustat_anomalies.py` / listing / industry pulls (PR #51)
-  need coordinated merging.
-- PR #71 (extension) rescales training-only. `extension_outputs.py`
-  (`rescale_through`, called by `run_extension`) rescales every portfolio
-  to the market's volatility over dates through `baseline_train_end`
-  (2014-12-31) before the walk-forward engine runs, so the 1974-2017 scale
-  factors from `assemble_own_returns_table.py` do not leak into its
-  evaluation. This differs from the PR #65 update workflow, which reads the
-  returns table as built (scale factors over 1974-2017) without
-  re-normalizing; Table 4 in this branch re-normalizes on pre-2005 data
-  only. The extension spec and its text still refer to 35 anomalies and
-  need updating once the 50-portfolio file is used.
+The coordination items listed when this build was opened (#73) are resolved:
+
+- `src/table_4.py` (#63) and the daily Fama-French pull (#65) are on `main`,
+  so `table_4_own.py` and `FF_factors_daily.parquet` have their inputs and
+  producing tasks.
+- The older 35-anomaly `own_build_returns_table` task was removed in #73, so
+  `extract_base_portfolios:anom50` is the only task that writes
+  `returns_anom50_own_daily.parquet`; the overlapping Compustat, listing and
+  industry pulls from #51 were reconciled in the same PR.
+- The extension uses the full 50 portfolios: `extension_spec.py` sets
+  `n_portfolios = 50` (decision on issue #61, 2026-12-09), the extension
+  checks the count before running, and the 35-anomaly run is kept as a
+  sensitivity check (#71, merged into #67).
+- The extension rescales every portfolio to market volatility on data through
+  `baseline_train_end` (2014-12-31) only, so the 1974-2017 scale factors from
+  `assemble_own_returns_table.py` do not leak into its evaluation; Table 4
+  re-normalizes on pre-2005 data only.
+- Report slots (#70) and ChartBook registrations (#72) include these outputs.
 
 ## Reproducibility
 
