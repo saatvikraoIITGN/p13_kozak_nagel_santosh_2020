@@ -32,3 +32,27 @@ def test_paper_sample_ordering():
     assert settings.PAPER_ANOMALY_START < settings.PAPER_TRAIN_END
     assert settings.PAPER_TRAIN_END < settings.PAPER_END <= settings.END_DATE
     assert settings.PAPER_TRAIN_END == datetime(2004, 12, 31)
+
+
+def test_a_default_is_returned_for_an_unset_variable(monkeypatch):
+    """config(name, default=...) returns the default instead of raising."""
+    monkeypatch.delenv("P13_UNSET_VARIABLE", raising=False)
+    assert settings.config("P13_UNSET_VARIABLE", default="fallback", cli_vars={}) == "fallback"
+    assert settings.config("P13_UNSET_VARIABLE", default="7", cast=int, cli_vars={}) == 7
+
+
+def test_an_unset_variable_without_a_default_raises_a_clear_error(monkeypatch):
+    import pytest
+
+    monkeypatch.delenv("P13_UNSET_VARIABLE", raising=False)
+    with pytest.raises(ValueError, match="P13_UNSET_VARIABLE.*is not defined"):
+        settings.config("P13_UNSET_VARIABLE", cli_vars={})
+
+
+def test_wrds_pull_modules_import_without_a_wrds_username(monkeypatch):
+    """A clean clone without .env can import the pull modules (tests, doit list)."""
+    import importlib
+
+    monkeypatch.delenv("WRDS_USERNAME", raising=False)
+    for name in ("pull_CRSP_stock", "pull_CRSP_Compustat"):
+        importlib.reload(importlib.import_module(name))

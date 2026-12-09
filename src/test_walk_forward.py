@@ -139,3 +139,15 @@ def test_empty_or_duplicate_arms_and_a_rolling_window_without_length_are_rejecte
         wf.walk_forward(table, SPEC, arms=("rolling", "rolling"))
     with pytest.raises(ValueError, match="rolling_window_months"):
         wf.walk_forward(table, dataclasses.replace(SPEC, window_type="rolling", rolling_window_months=None))
+
+
+def test_a_training_window_that_reaches_into_the_test_block_fails_loudly(monkeypatch):
+    """Runtime guard (#57): break the training mask on purpose and the engine must raise."""
+    original = wf._training_rows
+
+    def leaky(index, start, window_type, window_months):
+        return original(index, start + pd.Timedelta(days=20), window_type, window_months)
+
+    monkeypatch.setattr(wf, "_training_rows", leaky)
+    with pytest.raises(RuntimeError, match="Look-ahead"):
+        wf.walk_forward(world(), SPEC)
