@@ -1,0 +1,27 @@
+[project]
+name = "p13-kozak-nagel-santosh-2020"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "chartbook==0.5.1",
+    "doit==0.37.0",
+    "ipython==9.8.0",
+    "jupyter==1.1.1",
+    "jupytext==1.19.8",
+    "matplotlib==3.11.2",
+    "numpy==2.5.5",
+    "pandas==2.2.3",
+    "pandas-market-calendars==5.5.0",
+    "plotly==7.2.0",
+    "polars==2.2.0",
+    "pyarrow==26.0.1",
+    "pytest==9.2.0",
+    "python-decouple==3.8",
+    "requests==2.34.2",
+    "ruff==0.17.6",
+    "scikit-learn==1.9.1",
+    "scipy==1.18.1",
+    "seaborn==0.13.2",
+    "statsmodels==0.15.0",
+    "wrds==3.5.0",
+]
