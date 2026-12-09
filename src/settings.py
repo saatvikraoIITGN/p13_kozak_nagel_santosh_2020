@@ -164,7 +164,7 @@ else:
 # PAPER_FF25_START (1926), independent of START_DATE.
 START_DATE = datetime(1960, 1, 1)
 # Most recent full year assumed available on WRDS for the update.
-END_DATE = datetime(2025, 12, 31)
+END_DATE = datetime(2024, 12, 31)
 
 # Sample boundaries from Kozak, Nagel, and Santosh (2020).
 PAPER_ANOMALY_START = datetime(1973, 11, 1)  # 50 anomaly portfolios

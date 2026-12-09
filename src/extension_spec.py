@@ -75,7 +75,7 @@ EXTENSION = ExtensionSpec(
     covid_end=datetime(2021, 12, 31),
     comparison_windows={
         "pre_covid": (datetime(2015, 1, 1), datetime(2019, 12, 31)),
-        "post_covid": (datetime(2022, 1, 1), datetime(2025, 12, 31)),
+        "post_covid": (datetime(2022, 1, 1), datetime(2024, 12, 31)),
     },
     metrics=("oos_r2", "oos_sharpe"),
     win_rule=(
