@@ -20,6 +20,7 @@ import calc_compustat_characteristics as cchar
 import calc_compustat_panel as cpanel
 import calc_monthly_panel as cmp_
 import calc_price_characteristics as pcc
+import calc_quarterly_characteristics as qcc
 from assemble_own_returns_table import assemble_returns_table
 from compare_with_posted import compare_portfolios, parquet_window_provider
 from pull_ff_daily import load_ff_daily
@@ -64,7 +65,7 @@ def compustat_characteristics(data_dir, panel, price_chars, chunk_months=60):
 
 
 def build_characteristics(
-    data_dir, years, first_formation="1973-10-31", compustat=True, chunk_years=8, warmup_years=6
+    data_dir, years, first_formation="1973-10-31", compustat=True, chunk_years=8, warmup_years=6, extended=False
 ):
     """Characteristics and market cap on (formation month, permno) for formation months in range.
 
@@ -77,6 +78,30 @@ def build_characteristics(
     last_year = max(years)
     end_exclusive = pd.Timestamp(f"{last_year}-12-31")
     loader = daily_loader(data_dir)
+    data_dir = Path(data_dir)
+
+    if extended:
+        if not compustat:
+            raise ValueError("Extended build requires Compustat.")
+
+        cached = [
+            pd.read_parquet(data_dir / filename)
+            for filename in [
+                "daily_anomaly_characteristics.parquet",
+                "share_anomaly_characteristics.parquet",
+                "industry_anomaly_characteristics.parquet",
+                "short_interest_characteristic.parquet",
+            ]
+        ]
+
+        quarterly = qcc.prepare_quarterly(
+            pd.read_parquet(
+                data_dir / "Compustat_quarterly_anomalies.parquet"
+            )
+        )
+
+        links = pd.read_parquet(data_dir / LINK_TABLE)
+
     chars_parts, cap_parts = [], []
     for start in range(first_formation.year, last_year + 1, chunk_years):
         end = min(start + chunk_years - 1, last_year)
@@ -93,6 +118,30 @@ def build_characteristics(
         chars = price_chars
         if compustat:
             chars = price_chars.join(compustat_characteristics(data_dir, panel, price_chars))
+        if extended:
+            for extra in cached:
+                chars = chars.join(
+                    extra.reindex(chars.index)
+                )
+
+            quarterly_chars = qcc.align_quarterly(
+                chars.index,
+                quarterly,
+                links,
+                pcc.wide(panel, "me")
+            )
+
+            chars = chars.join(quarterly_chars)
+
+            assert chars.columns.is_unique
+            assert chars.shape[1] == 50, chars.columns.tolist()
+
+            print(
+                f"Completed {start}-{end}: "
+                f"{chars.shape[1]} characteristics",
+                flush=True
+            )
+
         chars_parts.append(chars)
         cap_parts.append(cap)
         del panel, price_chars, cap, chars
