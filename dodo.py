@@ -19,11 +19,16 @@ from settings import config
 from pull_kozak_data import KOZAK_OUTPUT_FILES
 from returns_table import returns_table_path
 from wrds_outputs import (
+    COMPUSTAT_ANNUAL_ANOMALY_FILE,
+    COMPUSTAT_QUARTERLY_ANOMALY_FILE,
     FF5_DAILY_FILE,
     FF_DAILY_FILE,
     CRSP_COMPUSTAT_OUTPUT_FILES,
     CRSP_DAILY_MANIFEST_FILE,
     CRSP_DSI_FILE,
+    CRSP_LISTING_FILE,
+    CRSP_MONTHLY_SHARES_FILE,
+    FF49_SIC_FILE,
     KOZAK_DIR_NAME,
 )
 
@@ -141,6 +146,43 @@ def task_pull():
         ],
         "targets": [DATA_DIR / KOZAK_DIR_NAME / name for name in KOZAK_OUTPUT_FILES],
         "file_dep": ["./src/settings.py", "./src/pull_kozak_data.py"],
+        "clean": [],
+    }
+
+    yield {
+        "name": "compustat_anomalies",
+        "doc": "Pull the extra Compustat annual and quarterly variables the 50 anomalies need",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_compustat_anomalies.py",
+        ],
+        "targets": [
+            DATA_DIR / COMPUSTAT_ANNUAL_ANOMALY_FILE,
+            DATA_DIR / COMPUSTAT_QUARTERLY_ANOMALY_FILE,
+        ],
+        "file_dep": ["./src/settings.py", "./src/pull_compustat_anomalies.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "crsp_listing",
+        "doc": "Pull CRSP listing dates and split-adjusted monthly shares (age, share issuance)",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_CRSP_listing.py",
+        ],
+        "targets": [DATA_DIR / CRSP_LISTING_FILE, DATA_DIR / CRSP_MONTHLY_SHARES_FILE],
+        "file_dep": ["./src/settings.py", "./src/pull_CRSP_listing.py"],
+        "clean": [],
+    }
+    yield {
+        "name": "ff49",
+        "doc": "Download Ken French's 49-industry SIC mapping (no WRDS needed)",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_ff_industries.py",
+        ],
+        "targets": [DATA_DIR / FF49_SIC_FILE],
+        "file_dep": ["./src/settings.py", "./src/pull_ff_industries.py"],
         "clean": [],
     }
 
