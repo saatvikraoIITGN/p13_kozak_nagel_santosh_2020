@@ -168,3 +168,39 @@ description = "Out-of-sample R² by factor count for portfolios and principal co
 dataframe = "ff25_sparsity"
 path = "./_output/fig2b_sparsity.html"
 docs = "The dotted curves show the one-standard-error lower bounds. The black cross uses market-neutral SMB and HML to price the same FF25 portfolios."
+
+[dataframes.update_table_3a]
+name = "Update: Table 3(a) through 2025"
+description = "The PC-based SDF on the own-build anomaly-interaction portfolios, estimated on the paper's sample and on the sample extended through 2025: days, portfolios, cross-validated kappa and R^2, the 11 largest PCs by |t|, and their overlap."
+sources = ["CRSP (WRDS)", "Compustat (WRDS)"]
+providers = ["Wharton Research Data Services"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+pull_method = "src/update_table_3_and_path.py (table3 a), from the anom50inter own-build returns table"
+tags = ["Update", "Table 3"]
+path = "./_output/update_table_3a.parquet"
+docs = "Built by `doit update_table_3_and_path:table3a` with the replication's settings (table_3.estimate_table_3, two-fold CV), ending once in 2017 and once at END_DATE (issue #16)."
+
+[dataframes.update_table_3b]
+name = "Update: Table 3(b) through 2025"
+description = "The same comparison for the own-build financial-ratio-interaction portfolios."
+sources = ["WRDS Financial Ratios", "CRSP (WRDS)"]
+providers = ["Wharton Research Data Services"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+pull_method = "src/update_table_3_and_path.py (table3 b), from the wfr80inter own-build returns table"
+tags = ["Update", "Table 3"]
+path = "./_output/update_table_3b.parquet"
+docs = "Built by `doit update_table_3_and_path:table3b`. The ratio data start in 1970, so both samples start then (issue #16)."
+
+[dataframes.update_shrinkage_path]
+name = "Update: shrinkage path through 2025"
+description = "Figures 4a and 4b summarized on the 50 own-build anomaly portfolios, for 1973-2017 and 1973 through 2025: cross-validated kappa, peak OOS R^2 of L2 and of level shrinkage, and the share of the maximal OOS R^2 reached with 2 PCs, 10 PCs and 10 raw portfolios."
+sources = ["CRSP (WRDS)", "Compustat (WRDS)"]
+providers = ["Wharton Research Data Services"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+pull_method = "src/update_table_3_and_path.py (path), from the anom50 own-build returns table"
+tags = ["Update", "Shrinkage path"]
+path = "./_output/update_shrinkage_path.parquet"
+docs = "Built by `doit update_table_3_and_path:path` with replicate_table_1.run_replication (issue #16). The figures for the longer sample are written as update_fig*.png."

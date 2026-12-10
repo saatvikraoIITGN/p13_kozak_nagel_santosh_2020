@@ -460,6 +460,37 @@ def task_update_through_2025():
     }
 
 
+def task_update_table_3_and_path():
+    """Update (issue #16): Table 3, both panels, and the shrinkage path re-estimated through END_DATE"""
+    for panel, name in [("a", "anom50inter"), ("b", "wfr80inter")]:
+        path = returns_table_path(name, "own", "daily", data_dir=DATA_DIR)
+        stem = f"update_table_3{panel}"
+        yield {
+            "name": f"table3{panel}",
+            "actions": [f'python ./src/update_table_3_and_path.py table3 {panel} "{path}" --output "{OUTPUT_DIR}"'],
+            "targets": [OUTPUT_DIR / f"{stem}{suffix}" for suffix in (".csv", ".parquet", ".tex", "_summary.txt")],
+            "file_dep": ["./src/update_table_3_and_path.py", "./src/table_3.py", "./src/scs_estimator.py", path],
+            "task_dep": [f"table3_portfolios:{panel}"],
+            "clean": True,
+        }
+    path = returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR)
+    yield {
+        "name": "path",
+        "actions": [f'python ./src/update_table_3_and_path.py path "{path}" --output "{OUTPUT_DIR}"'],
+        "targets": [
+            OUTPUT_DIR / name
+            for name in (
+                "update_shrinkage_path.csv", "update_shrinkage_path.parquet", "update_shrinkage_path.tex",
+                "update_shrinkage_path_summary.txt", "update_fig3_dual_penalty_oos_r2.png",
+                "update_fig4a_l2_model_selection.png", "update_fig4b_sparsity.png", "update_fig_oos_sharpe_l2.png",
+            )
+        ],
+        "file_dep": ["./src/update_table_3_and_path.py", "./src/replicate_table_1.py", "./src/scs_estimator.py", path],
+        "task_dep": ["extract_base_portfolios:anom50"],
+        "clean": True,
+    }
+
+
 def task_replication_table_1a():
     """Replicate Table 1(a) on the authors' portfolios and write it for the report"""
     return {
@@ -572,6 +603,14 @@ def task_compile_latex_docs():
         OUTPUT_DIR / "update_table_4.tex",
         OUTPUT_DIR / "update_table_1.tex",
         OUTPUT_DIR / "update_summary.txt",
+        OUTPUT_DIR / "update_table_3a.tex",
+        OUTPUT_DIR / "update_table_3b.tex",
+        OUTPUT_DIR / "update_shrinkage_path.tex",
+        OUTPUT_DIR / "update_fig4a_l2_model_selection.png",
+        OUTPUT_DIR / "update_fig4b_sparsity.png",
+        OUTPUT_DIR / "update_table_3a_summary.txt",
+        OUTPUT_DIR / "update_table_3b_summary.txt",
+        OUTPUT_DIR / "update_shrinkage_path_summary.txt",
 
         # Extension and robustness
         OUTPUT_DIR / "extension_kappa_path.png",
@@ -591,17 +630,12 @@ def task_compile_latex_docs():
     targets = ["./reports/report.pdf"]
 
     return {
+        # every task that writes a file the report inputs, so `doit` never
+        # compiles the report before its tables and figures exist
         "task_dep": [
-            "paper_tables",
-            "data_validation",
-            "ff25_warmup",
-            "replication_table_1a",
-            "replication_table_1",
-            "replication_table_4",
-            "report_own_results",
-            "update_through_2025",
-            "extension_outputs",
-            "extension_robustness",
+            "paper_tables", "replication_table_1a", "replication_table_1", "replication_table_3",
+            "replication_table_4", "report_own_results", "ff25_warmup", "data_validation",
+            "update_through_2025", "update_table_3_and_path", "extension_outputs", "extension_robustness",
         ],
         "actions": [
             "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",

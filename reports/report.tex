@@ -24,6 +24,8 @@
 %%   anomaly50_validation.tex          own-build vs posted portfolios (#73)
 %%   update_table_4.tex, update_table_1.tex, update_summary.txt
 %%                                     src/update_through_2025.py
+%%   update_table_3{a,b}.tex, update_shrinkage_path.tex, update_fig4*.png,
+%%   *_summary.txt                     src/update_table_3_and_path.py (#16)
 %%   extension_metrics.tex, extension_kappa_path.png,
 %%   extension_summary.txt, extension_metrics_35.tex
 %%                                     extension outputs (issue #60, #71)
@@ -226,6 +228,35 @@ whether the same anomalies and the same strength of shrinkage still carry it.
 
 \paragraph{What the update shows.}
 \inputifexists{\PathToOutput/update_summary.txt}
+
+\subsection{Table 3 and the shrinkage path through 2025}
+We re-estimate the two remaining exhibits on the own-build portfolios, once on
+the paper's sample and once on the sample extended through 2025, with the same
+settings as the replication: Table 3 on the interaction portfolios
+(Tables~\ref{tab:update_3a} and~\ref{tab:update_3b}) and the shrinkage path
+on the 50 anomaly portfolios (Table~\ref{tab:update_path} and
+Figure~\ref{fig:update_path}).
+
+\inputifexists{\PathToOutput/update_table_3a.tex}
+\inputifexists{\PathToOutput/update_table_3b.tex}
+\inputifexists{\PathToOutput/update_shrinkage_path.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphicsifexists[width=0.48\textwidth]{\PathToOutput/update_fig4a_l2_model_selection.png}
+\includegraphicsifexists[width=0.48\textwidth]{\PathToOutput/update_fig4b_sparsity.png}
+\caption{The shrinkage path re-estimated on the 50 own-build anomaly
+portfolios through 2025. Left: out-of-sample $R^2$ against the strength of L2
+shrinkage. Right: out-of-sample $R^2$ against the number of factors, for
+principal components and raw portfolios. Compare their shapes with
+Figure~\ref{fig:path}, which uses the authors' data through 2017.}
+\label{fig:update_path}
+\end{figure}
+
+\paragraph{Did they hold up?}
+\inputifexists{\PathToOutput/update_table_3a_summary.txt}
+\inputifexists{\PathToOutput/update_table_3b_summary.txt}
+\inputifexists{\PathToOutput/update_shrinkage_path_summary.txt}
 
 \section{Extension: fixed versus rolling shrinkage}
 The paper chooses $\kappa$ once, by cross-validation on the full sample. An
