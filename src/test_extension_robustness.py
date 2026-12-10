@@ -89,6 +89,7 @@ def test_summary_counts_and_text_report_flips_against_the_baseline():
     assert "versus fixed kappa" in both_text and "versus fixed gamma" in both_text
     assert "covid: 0 of 2" in both_text  # the gamma arm's counts are separate from the kappa arm's
     tex = er.robustness_tex(both)
-    assert "_" not in tex  # variant and window names are written with spaces and hyphens
+    body = "\n".join(line for line in tex.splitlines() if not line.startswith("\\label"))  # a label may hold underscores
+    assert "_" not in body  # variant and window names are written with spaces and hyphens
     assert "vs fixed $\\kappa$" in tex and "vs fixed $\\gamma$" in tex
     assert tex.count("better") >= 6 and tex.count("\\\\") >= 8
