@@ -9,6 +9,7 @@ doit
 """
 
 [notebooks.01_tour]
+docs = "An introductory walkthrough of the reference anomaly portfolios, cross-validation, and Table 1(a) replication."
 description = "Tour of the authors' 50 anomaly portfolios, the cross-validated shrinkage choice, and the Table 1(a) comparison with the paper."
 path = "_output/01_tour.ipynb"
 
@@ -25,6 +26,7 @@ path = "./_output/table_1a_replication.parquet"
 docs = "Built by `doit replication_table_1a` from `managed_portfolios_anom_d_50.csv`. Columns: paper_label, portfolio, coefficient_paper, coefficient_estimated, coefficient_abs_error, abs_t_paper, abs_t_estimated, abs_t_error, within_tolerance (REFERENCE tolerances in src/replication_tolerances.py, fixed before any result)."
 
 [dataframes.table_3a_comparison]
+docs = "Compares estimated and published SDF coefficients for 1,375 independently constructed anomaly portfolios, including nonlinear terms and interactions."
 name = "Table 3(a): Anomaly interactions"
 description = "Comparison of estimated and published SDF coefficients using 1,375 independently constructed portfolios."
 sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
@@ -34,6 +36,7 @@ tags = ["Replication", "Table 3"]
 path = "./_output/table_3a_comparison.parquet"
 
 [dataframes.table_3b_comparison]
+docs = "Compares estimated and published SDF coefficients for 3,400 portfolios constructed from 80 financial characteristics."
 name = "Table 3(b): Financial ratio interactions"
 description = "Comparison using 3,400 portfolios constructed from financial ratios and lagged returns."
 sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
@@ -43,6 +46,7 @@ tags = ["Replication", "Table 3"]
 path = "./_output/table_3b_comparison.parquet"
 
 [dataframes.table_4_wfr80]
+docs = "Reports annualized out-of-sample alpha and standard errors for the 80 financial ratio portfolios across the four benchmark models."
 name = "Table 4: WFR portfolios"
 description = "Out-of-sample alpha and standard error comparisons for 80 WFR portfolios."
 sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
@@ -52,6 +56,7 @@ tags = ["Replication", "Table 4"]
 path = "./_output/table_4_wfr80.parquet"
 
 [dataframes.table_4_anom50inter]
+docs = "Reports annualized out-of-sample alpha and standard errors for the 1,375 anomaly portfolios across the four benchmark models."
 name = "Table 4: Anomaly interactions"
 description = "Out-of-sample alpha and standard error comparisons for 1,375 anomaly interaction portfolios."
 sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
@@ -123,6 +128,7 @@ path = "./_output/extension_robustness.parquet"
 docs = "Built by `doit extension_robustness`. Variants are listed in the module docstring and were fixed before any variant was run. Principal components were not tried."
 
 [dataframes.anomaly50_validation]
+docs = "Compares independently constructed anomaly returns with the authors' posted returns using daily correlations and annualized mean returns."
 name = "Validation of 50 anomaly portfolios"
 description = "Daily return correlations and annualized mean return comparisons against the authors' posted portfolios."
 sources = ["CRSP", "Compustat", "Authors' posted returns"]

@@ -564,28 +564,69 @@ def task_extension_robustness():
 ###############################################################
 
 
+
 def task_compile_latex_docs():
     """Compile the project report to PDF."""
     file_dep = [
         "./reports/report.tex",
-        OUTPUT_DIR / "table_3a_replication.tex",
-        OUTPUT_DIR / "table_3b_replication.tex",
-        OUTPUT_DIR / "table_4_wfr.tex",
-        OUTPUT_DIR / "table_4_interactions.tex",
-        OUTPUT_DIR / "anomaly50_validation.tex",
         "./reports/bibliography.bib",
         "./reports/my_article_header.sty",
         "./reports/my_common_header.sty",
+
+        # Data validation
+        OUTPUT_DIR / "validation_results.tex",
+        OUTPUT_DIR / "validation_sample_attrition.tex",
+        OUTPUT_DIR / "validation_eligible_stocks.png",
+        OUTPUT_DIR / "validation_figure_caption.tex",
+        OUTPUT_DIR / "anomaly50_validation.tex",
+
+        # FF25 warmup
+        *[OUTPUT_DIR / f"{name}.png" for name in FIGURE_NAMES],
+
+        # Table 1 and shrinkage path
+        OUTPUT_DIR / "table_1a_replication.tex",
+        OUTPUT_DIR / "table_1b_replication.tex",
+        OUTPUT_DIR / "fig4a_l2_model_selection.png",
+        OUTPUT_DIR / "fig4b_sparsity.png",
+        OUTPUT_DIR / "fig3_dual_penalty_oos_r2.png",
+        OUTPUT_DIR / "fig_oos_sharpe_l2.png",
+        OUTPUT_DIR / "replication_figure_checks.tex",
+
+        # Tables 3 and 4
+        OUTPUT_DIR / "table_3a_replication.tex",
+        OUTPUT_DIR / "table_3b_replication.tex",
+        OUTPUT_DIR / "table_4_replication.tex",
+        OUTPUT_DIR / "table_4_wfr.tex",
+        OUTPUT_DIR / "table_4_interactions.tex",
+
+        # Update through 2025
+        OUTPUT_DIR / "update_table_4.tex",
+        OUTPUT_DIR / "update_table_1.tex",
+        OUTPUT_DIR / "update_summary.txt",
+        OUTPUT_DIR / "update_table_3a.tex",
+        OUTPUT_DIR / "update_table_3b.tex",
+        OUTPUT_DIR / "update_shrinkage_path.tex",
+        OUTPUT_DIR / "update_fig4a_l2_model_selection.png",
+        OUTPUT_DIR / "update_fig4b_sparsity.png",
+        OUTPUT_DIR / "update_table_3a_summary.txt",
+        OUTPUT_DIR / "update_table_3b_summary.txt",
+        OUTPUT_DIR / "update_shrinkage_path_summary.txt",
+
+        # Extension and robustness
+        OUTPUT_DIR / "extension_kappa_path.png",
+        OUTPUT_DIR / "extension_metrics.tex",
+        OUTPUT_DIR / "extension_summary.txt",
+        OUTPUT_DIR / "extension_metrics_35.tex",
+        OUTPUT_DIR / "extension_robustness.tex",
+        OUTPUT_DIR / "extension_robustness_summary.txt",
+
+        # Published paper tables
         *[
             OUTPUT_DIR / f"paper_table_{t}.tex"
             for t in ("1a", "1b", "3a", "3b", "4")
         ],
-        OUTPUT_DIR / "table_1a_replication.tex",
-        *[OUTPUT_DIR / f"{name}.png" for name in FIGURE_NAMES],
-        # Add generated tables/figures from OUTPUT_DIR here so doit builds
-        # them before the report. The report typesets a placeholder for any
-        # missing input instead of failing.
     ]
+
     targets = ["./reports/report.pdf"]
 
     return {
@@ -604,6 +645,7 @@ def task_compile_latex_docs():
         "file_dep": file_dep,
         "clean": True,
     }
+
 
 
 def task_run_pytest():
