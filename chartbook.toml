@@ -110,6 +110,18 @@ tags = ["Extension", "Walk-forward", "Sensitivity"]
 path = "./_output/extension_metrics_35.parquet"
 docs = "Built by `doit extension_outputs`. The 35 anomalies are the CRSP-only and Compustat-annual characteristics (calc_price_characteristics.IMPLEMENTED + calc_compustat_characteristics.IMPLEMENTED), taken from the 50-anomaly table so that only the portfolio set differs. Columns: window, arm, n_days, oos_r2, oos_sharpe."
 
+[dataframes.extension_robustness]
+name = "Extension robustness: fixed vs rolling kappa under one change at a time"
+description = "For each variant (5- and 10-year rolling windows, quarterly and annual re-estimation, only the well-matched anomalies) and window: the rolling arm's out-of-sample R^2 and Sharpe, its differences to the fixed-kappa and fixed-gamma arms, and the pre-registered verdict."
+sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)", "Authors' posted portfolios (validation)"]
+providers = ["Wharton Research Data Services"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+pull_method = "src/extension_robustness.py (walk_forward.py engine), from the 50-anomaly own-build table"
+tags = ["Extension", "Walk-forward", "Robustness"]
+path = "./_output/extension_robustness.parquet"
+docs = "Built by `doit extension_robustness`. Variants are listed in the module docstring and were fixed before any variant was run. Principal components were not tried."
+
 [dataframes.anomaly50_validation]
 name = "Validation of 50 anomaly portfolios"
 description = "Daily return correlations and annualized mean return comparisons against the authors' posted portfolios."

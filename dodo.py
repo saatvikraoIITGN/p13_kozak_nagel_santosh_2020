@@ -313,6 +313,7 @@ def task_build_chartbook_site():
             "run_notebooks",
             "report_own_results",
             "extension_outputs",  # the extension tables and figure registered in chartbook.toml
+            "extension_robustness",  # robustness table registered in chartbook.toml
         ],
         "clean": True,
     }
@@ -502,6 +503,27 @@ def task_extension_outputs():
         ],
         # the 50-anomaly own-build table is produced by extract_base_portfolios:anom50
         "task_dep": ["extract_base_portfolios:anom50"],
+        "clean": True,
+    }
+
+
+def task_extension_robustness():
+    """Extension: robustness of fixed vs rolling kappa to window, frequency and portfolio set"""
+    names = ["extension_robustness.tex", "extension_robustness.parquet", "extension_robustness_summary.txt"]
+    return {
+        "actions": ["python ./src/extension_robustness.py"],
+        "targets": [OUTPUT_DIR / n for n in names],
+        "file_dep": [
+            "./src/extension_robustness.py",
+            "./src/extension_outputs.py",
+            "./src/walk_forward.py",
+            "./src/evaluate_extension.py",
+            "./src/extension_spec.py",
+            "./src/validation_tolerances.py",
+            OUTPUT_DIR / "anomaly50_validation.csv",
+            returns_table_path("anom50", "own", "daily", data_dir=DATA_DIR),
+        ],
+        "task_dep": ["validate_anomaly50"],
         "clean": True,
     }
 
