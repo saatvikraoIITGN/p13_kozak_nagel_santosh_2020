@@ -24,10 +24,11 @@ from scs_estimator import estimate_l2
 from settings import config
 
 
-def estimate_table_3(table, panel):
+def estimate_table_3(table, panel, end='2017-12-31'):
     """Estimate the SDF for the specified Table 3 panel.
 
-    Restrict returns to the paper's sample period and exclude
+    Restrict returns to the paper's sample period (or, for the update, to the
+    paper's start through ``end``) and exclude
     portfolios with more than 20% missing observations.
     Drop remaining incomplete observations and require more
     than 75% of the available dates to remain.
@@ -41,6 +42,9 @@ def estimate_table_3(table, panel):
         Daily portfolio returns and market excess returns.
     panel : str
         'a' for anomaly portfolios or 'b' for WFR portfolios.
+    end : str
+        Last date of the sample. The default is the paper's end (2017-12-31);
+        the update (issue #16) passes the project's ``END_DATE``.
 
     Returns
     -------
@@ -52,9 +56,9 @@ def estimate_table_3(table, panel):
     # The paper's panel B starts in September 1968, but WRDS financial ratios
     # begin in 1970, so our panel B sample effectively starts in February 1970.
     start = '1974-02-01' if panel == 'a' else '1968-09-01'
-    sample = table.loc[start:'2017-12-31']
+    sample = table.loc[start:end]
     if sample.empty:
-        raise ValueError('No observations in paper window')
+        raise ValueError(f'No observations between {start} and {end}')
     names = [c for c in portfolio_columns(sample) if sample[c].isna().mean() <= .2]
     if not names:
         raise ValueError('No eligible portfolios')

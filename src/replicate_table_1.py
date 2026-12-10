@@ -286,7 +286,8 @@ def _tex_caption(text):
     return text.replace("%", "\\%").replace("_", "\\_")
 
 
-def _plot_figures(path, output_dir):
+def _plot_figures(path, output_dir, prefix=""):
+    """Write Figs. 3, 4a, 4b and the OOS Sharpe figure; ``prefix`` keeps other runs (the update) apart."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -308,7 +309,7 @@ def _plot_figures(path, output_dir):
         ax.set_title(title)
     axes[0].set_ylabel("Number of nonzero SDF coefficients")
     fig.colorbar(cs, ax=axes, label="OOS cross-sectional $R^2$")
-    fig.savefig(output_dir / "fig3_dual_penalty_oos_r2.png", dpi=200, bbox_inches="tight")
+    fig.savefig(output_dir / f"{prefix}fig3_dual_penalty_oos_r2.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(6, 4))
@@ -323,7 +324,7 @@ def _plot_figures(path, output_dir):
     ax.set_ylabel("Cross-sectional $R^2$")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(output_dir / "fig4a_l2_model_selection.png", dpi=200)
+    fig.savefig(output_dir / f"{prefix}fig4a_l2_model_selection.png", dpi=200)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(6, 4))
@@ -337,7 +338,7 @@ def _plot_figures(path, output_dir):
     ax.set_ylabel("Maximum OOS cross-sectional $R^2$")
     ax.legend(loc="center right", fontsize=8)
     fig.tight_layout()
-    fig.savefig(output_dir / "fig4b_sparsity.png", dpi=200)
+    fig.savefig(output_dir / f"{prefix}fig4b_sparsity.png", dpi=200)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(6, 4))
@@ -347,7 +348,7 @@ def _plot_figures(path, output_dir):
     ax.set_xlabel(r"Prior root expected $SR^2$, $\kappa$")
     ax.set_ylabel("OOS Sharpe ratio of the SDF-implied MVE portfolio")
     fig.tight_layout()
-    fig.savefig(output_dir / "fig_oos_sharpe_l2.png", dpi=200)
+    fig.savefig(output_dir / f"{prefix}fig_oos_sharpe_l2.png", dpi=200)
     plt.close(fig)
 
 
