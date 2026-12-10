@@ -8,22 +8,111 @@ Replication, update, and extension of Kozak, Nagel, and Santosh (2020),
 271-292 (FINM 32800 final project, group P13).
 
 The paper builds a stochastic discount factor (SDF) from many anomaly
-portfolios using a prior that expected returns load on high-variance
-principal components. This is a ridge (L2) penalty, optionally with an L1
-penalty for sparsity, and the shrinkage level kappa is chosen by
-cross-validation. We port the authors' MATLAB estimator to tested Python and
-show that it reproduces the published numbers.
+portfolios using a prior under which expected returns load on high-variance
+principal components. The prior is a ridge (L2) penalty, optionally with an L1
+penalty for sparsity, and the strength of shrinkage, kappa, is chosen by
+cross-validation. We port the authors' MATLAB estimator
+([github.com/serhiykozak/SCS](https://github.com/serhiykozak/SCS)) to tested
+Python and show that it reproduces their published numbers.
 
 What the pipeline produces:
 
-1. **Anomaly portfolios** built from CRSP and Compustat (WRDS), validated
-   against independent sources.
+1. **Anomaly portfolios built from raw CRSP and Compustat data** (WRDS): all 50
+   of the paper's anomalies, their 1,375 interactions and powers, and the WRDS
+   financial-ratio portfolios, compared with the authors' posted portfolios.
 2. **Replication** of Table 1, Table 3, the cross-validated shrinkage path, and
-   Table 4. Tolerances are fixed in advance in `src/replication_tolerances.py`
-   and compared against `src/paper_values.py`.
-3. **Update**: re-estimation through the most recent data on WRDS.
-4. **Extension**: fixed versus rolling shrinkage (see below).
-5. A LaTeX report (`reports/report.tex`) and a ChartBook site.
+   Table 4. Every comparison uses tolerances fixed before any result was
+   computed (`src/replication_tolerances.py`), against the published values in
+   `src/paper_values.py`. Results that miss a tolerance are reported as misses.
+3. **Update**: the main results re-estimated with data through 2025.
+4. **Extension**: fixed versus re-estimated shrinkage in a walk-forward test,
+   with a focus on the COVID-19 period (see [Extension](#extension)).
+5. **A LaTeX report** (`reports/report.pdf`) and a **ChartBook site**,
+   published at
+   <https://saatvikraoiitgn.github.io/p13_kozak_nagel_santosh_2020/>.
+
+Two kinds of data are used, and the report keeps them apart:
+
+- **Reference data**: the authors' own posted portfolios (public, end in 2017).
+  The replication runs on these, so any difference from the paper comes from
+  our code, not our data.
+- **Own-build data**: the portfolios we construct from CRSP and Compustat
+  through 2025. The update and the extension need these, because the posted
+  data stop in 2017.
+
+## Quick Start
+
+### 1. Prerequisites
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs
+  Python 3.12 and the exact package versions for you.
+- A LaTeX distribution with `latexmk` and `xelatex`, to build the report
+  ([TeX Live for Windows](https://tug.org/texlive/windows.html#install),
+  [MacTeX](https://tug.org/mactex/mactex-download.html)).
+- A **WRDS account** with access to CRSP, Compustat and the WRDS financial
+  ratios, for the full pipeline. Parts of the project run without it (see
+  step 4).
+
+### 2. Set up the environment
+
+```bash
+git clone https://github.com/saatvikraoIITGN/p13_kozak_nagel_santosh_2020.git
+cd p13_kozak_nagel_santosh_2020
+uv sync --locked
+```
+`uv sync --locked` installs Python 3.12 if needed (the version is in
+`.python-version`) and the exact package versions in `uv.lock` into `.venv`.
+Run every command through `uv run`, or activate the environment with
+`source .venv/bin/activate` (Windows: `.venv\Scripts\activate`).
+
+### 3. Add your WRDS username
+
+```bash
+cp .env.example .env
+```
+Then replace `your_wrds_username` in `.env` with your own WRDS username. `.env`
+is ignored by Git; never commit it or any password. The first WRDS connection
+asks for your password if none is saved locally (in `~/.pgpass`). Analysis
+dates such as `START_DATE` and `END_DATE` are fixed in `src/settings.py` and
+cannot be changed from `.env`.
+
+### 4. Run the pipeline
+
+```bash
+uv run doit
+```
+This runs every task in dependency order: it pulls the data, builds the
+characteristics and portfolios, runs the replication, the update and the
+extension, writes every table and figure to `_output/`, compiles
+`reports/report.pdf`, executes the tour notebook, builds the ChartBook site
+into `docs/`, and runs the tests. The WRDS pulls (above all the daily CRSP
+stock file, pulled one year at a time) and the portfolio construction take the
+most time; later runs reuse what is already in `_data/` and `_output/`.
+
+**Without WRDS access** you can still run everything that uses the authors'
+public data:
+```bash
+uv run doit pull:kozak replication_table_1a replication_table_4 ff25_warmup run_notebooks
+uv run pytest
+```
+This downloads the authors' posted portfolios (no credentials needed), runs
+the Table 1(a) and Table 4 replications and the Fama-French 25 warm-up
+(Figure 2) on them, and executes the tour notebook, writing the results to
+`_output/`. The tests that need only public
+data run too (CI runs them on every pull request). The report and the ChartBook
+site need the full pipeline, because they include the WRDS-based results; the
+published site is linked above.
+
+To see every task: `uv run doit list`.
+
+### 5. Where the results are
+
+- `reports/report.pdf`: the report. Every number in it is generated by code.
+- `_output/`: every table (`.tex`, `.csv`), figure (`.png`) and dataframe
+  (`.parquet`) the report and the site use.
+- `docs/index.html`: the ChartBook site (open it in a browser).
+- `_data/`: pulled and intermediate data (ignored by Git, can be deleted and
+  rebuilt).
 
 ## Extension
 
@@ -36,125 +125,96 @@ performance when market conditions change, for example in the COVID-19 crash.
 
 **What we build.** A walk-forward test comparing two ways of choosing kappa:
 
-- *Fixed*: kappa estimated once on historical data, as in the paper.
-- *Rolling*: kappa periodically re-estimated as new data arrive.
+- *Fixed*: kappa chosen once by cross-validation on data through 2014-12-31,
+  then held constant, as in the paper.
+- *Rolling*: kappa re-chosen by cross-validation every month, using only the
+  data available before that month (an expanding window).
 
-The fixed arm holds **kappa** constant. As a robustness arm we instead hold
-gamma = tau / (kappa^2 T) constant; the two differ when volatility spikes
-because gamma moves with tr(Sigma). Both models use only information available
-before each evaluation day (no look-ahead; tested in `src/test_walk_forward.py`).
+The fixed arm holds **kappa** constant. As a robustness arm we instead hold the
+penalty gamma = tau / (kappa^2 T) constant; the two differ when volatility
+spikes, because gamma moves with tr(Sigma). All arms use the same data, the
+same market betas (estimated on the training data only) and the same
+out-of-sample days. Portfolios are scaled to market volatility using data
+through 2014 only, so nothing from the evaluation period enters the estimates.
 
-**Frozen design** (recorded in `src/extension_spec.py` before any extension
-result was computed; confirmed 2026-12-06, issue #55):
+**Frozen design.** These values were fixed on 2026-12-06 (issue #55), before
+any extension result, and are recorded in `src/extension_spec.py`:
 
-- *Portfolios:* the 50 own-built anomaly portfolios, because the authors' posted
-  data end in 2017. The design was first set on the 35 anomalies built at the
-  time; on 2026-12-09, once all 50 existed, issue #61 switched to the full 50
-  (the paper's set) before any result on the 50 was computed. The earlier
-  35-anomaly run is reported as a sensitivity check, not hidden.
-- *Fixed arm:* kappa chosen once by cross-validation on data through
-  2014-12-31.
-- *Rolling arm:* kappa re-chosen by cross-validation every month on an
-  expanding window of data available before that month.
-- *Evaluation windows:* COVID-19 2020-01 to 2021-12 (main), with 2015-2019 and
-  2022-2025 as comparisons.
-- *Metrics:* out-of-sample cross-sectional R^2 and out-of-sample Sharpe ratio.
-- *Win rule:* rolling beats fixed in a window only if it is higher on **both**
-  metrics; any other outcome is reported as "no clear improvement".
+| Item | Value |
+|---|---|
+| Fixed arm's training sample | through 2014-12-31 |
+| Re-estimation | every month, expanding window |
+| Main evaluation window | COVID-19, 2020-01 to 2021-12 |
+| Comparison windows | 2015-2019 (pre-COVID) and 2022-2025 (post-COVID) |
+| Metrics | out-of-sample cross-sectional R^2 and annualized Sharpe ratio |
+| Win rule | rolling beats fixed in a window only if it is higher on **both** metrics; anything else is reported as "no clear improvement" |
+
+A paired block bootstrap of the rolling-minus-fixed difference is reported
+alongside, to show how much of a gap could be noise; it does not change the
+verdict.
+
+**Portfolio set (changed 2026-12-09, issue #61).** The design originally used
+the 35 anomalies we had built at the time. Once all 50 were built, the group
+switched the update and the extension to the full 50, which match the paper's
+set. The reason is data availability; no 50-anomaly extension result had been
+computed when the change was made. The earlier 35-anomaly run is reported in
+the report as a sensitivity check.
+
+**No look-ahead.** Each month's model uses only data dated before that month:
+betas, covariance, means, the kappa grid and the cross-validation folds. Tests
+check this by changing all later data and confirming that earlier estimates do
+not move, and the engine raises an error if a training window ever reaches into
+its evaluation month.
 
 **Who would use it.** A quantitative researcher who wants a sanity check of the
 shrinkage approach on recent data, or who wants to run walk-forward tests of
-fixed versus updated shrinkage over market regimes of their own choosing.
+fixed versus updated shrinkage over market regimes of their own choosing. The
+walk-forward engine (`src/walk_forward.py`) takes any returns table in the
+project's format, so it can be pointed at a different set of portfolios.
 
 **How we will know it worked.** We reproduce the paper's Tables 1, 3, and 4
 and the shrinkage path; we compare the updated results with the paper's; and
-we compare fixed versus rolling shrinkage on the same data and evaluation
-measures, including during COVID-19.
+we compare fixed versus rolling shrinkage on the same data and measures,
+including during COVID-19.
 
 ### Data validation (agreed)
 
-Each check runs as an automated pipeline test with tolerances fixed in advance
-(`src/validation_tolerances.py`):
+The checks agreed with the instructor, with their tolerances fixed in advance
+in `src/validation_tolerances.py`. Each one is computed by code and reported in
+the report's Data Validation section with a pass or fail:
 
-- Market return computed from CRSP stock data versus the published CRSP
-  value-weighted market return. The WRDS index
-  table (`crsp.dsi`) ends 2024-12-31 (issue #39), so this check cannot cover
-  2025; data after that date are checked by the other tests only.
-- No missing trading days, especially during the March 2020 crash.
-- Long-short anomaly portfolio weights have the intended net exposure of zero.
-- The paper's market-cap filter (excludes stocks below 0.01% of total market
-  capitalization) is applied and the number of stocks removed each month is
-  tracked.
-- Our anomaly portfolio returns versus the authors' posted portfolios
-  (correlation per anomaly).
-- Deliverables: a table of observations remaining after each filter, and a
-  figure of the number of eligible stocks over time.
+| Check | Where it is computed | Tested in |
+|---|---|---|
+| Market return from CRSP stock data versus CRSP's published value-weighted return (`crsp.dsi`, monthly) | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| No missing trading days, especially in March 2020 | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| Long-short portfolio weights net to zero | `src/calc_data_validation.py` (`check_net_zero_weights`): implemented and unit-tested, **not yet run on the real portfolio weights** | `test_calc_data_validation.py` |
+| The 0.01% market-cap filter, with the share of stocks it removes each month | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
+| Our 50 anomaly portfolios versus the authors' posted portfolios (correlation per anomaly) | `src/validate_anomaly50.py` | `test_compare_with_posted.py` |
+| Deliverables: observations remaining after each filter (table), eligible stocks over time (figure) | `src/calc_data_validation.py` | `test_calc_data_validation.py` |
 
-## Quick Start
+The unit tests check that each validation computes what it should on small
+hand-built cases. Every check except the net-zero-weights check also runs on
+the real data in the pipeline (`doit`, tasks `data_validation` and
+`validate_anomaly50`), because they need WRDS data. Not yet implemented: a
+gross-exposure check on the weights, and the tracking error (not only the
+correlation) against the authors' portfolios (issue #12). The CRSP index (`crsp.dsi`) ends on
+2024-12-31 (issue #39), so the market-return check cannot cover 2025; the
+trading-day check uses the NYSE calendar for dates after that.
 
-The quickest way to run code in this repo is to use the following steps.
+### Known gaps
 
-You must have TeX Live (or another LaTeX distribution providing `latexmk` and
-`xelatex`) installed and on your path to build the report. Installers:
-[Windows](https://tug.org/texlive/windows.html#install),
-[macOS](https://tug.org/mactex/mactex-download.html).
+Reported, not tuned away:
 
-The project uses **Python 3.12** and [uv](https://docs.astral.sh/uv/) for
-dependency management. Install uv
-([instructions](https://docs.astral.sh/uv/getting-started/installation/)), then
-create the environment from the lock file:
-```bash
-uv sync --locked
-```
-This installs Python 3.12 if needed (the version is in `.python-version`) and
-the exact package versions in `uv.lock` into `.venv`. Run every command through
-`uv run` (for example `uv run doit`), or activate the environment with
-`source .venv/bin/activate` (Windows: `.venv\Scripts\activate`).
-
-The full data pipeline pulls CRSP and Compustat data from WRDS. Each person
-running those pulls needs their own WRDS account and access; do not share or
-commit passwords, tokens, or other credentials. Copy `.env.example` to `.env`
-and replace the example `WRDS_USERNAME` with your own username. The WRDS
-connection may prompt for your password if you have not configured local
-credentials. `.env` is ignored by Git. A clean clone can run the non-WRDS tests
-without credentials, but running the WRDS data-pull tasks requires WRDS access.
-
-To estimate Table 1(a) on the authors' daily anomaly portfolios, first download
-the authors' posted files (including
-[`managed_portfolios_anom_d_50.csv`](https://raw.githubusercontent.com/serhiykozak/SCS/master/Data/Instruments/managed_portfolios_anom_d_50.csv))
-into the ignored `_data/kozak` directory, then run:
-```bash
-uv run doit pull:kozak
-uv run python src/table_1a.py
-```
-The script reports the selected shrinkage parameter, the top factors, and a
-comparison with the published Table 1(a) values using the fixed `REFERENCE`
-tolerances. The estimator follows the authors' public SCS MATLAB
-[L2](https://github.com/serhiykozak/SCS/blob/master/SCS_L2est.m) and
-[cross-validation](https://github.com/serhiykozak/SCS/blob/master/cross_validate.m)
-implementation; this benchmark run does not replace the project's independent
-CRSP/Compustat portfolio build.
-
-Data pull tasks (`doit pull`): `crsp_stock` and `crsp_compustat` (monthly CRSP,
-Compustat, link table, Fama-French) and `crsp_daily` (daily CRSP stock file, one
-parquet per year, plus the daily market index) need WRDS. The `kozak` task
-downloads the authors' posted portfolios and Fama-French files from
-github.com/serhiykozak/SCS and needs no credentials. Everything lands in the
-gitignored `_data` folder.
-
-To reproduce the FF25 warm-up without WRDS, run `doit ff25_warmup` from the
-repository root. It downloads the authors' reference data and writes Figure 2a,
-Figure 2b, and their Parquet data to `OUTPUT_DIR` (`_output` by default).
-The PNGs are used by the report and the HTML versions by ChartBook.
-Run `pytest src/test_ff25_warmup.py` after the download to check the figures
-against the paper using the project's reference tolerances.
-
-Finally, run the project tasks:
-```bash
-uv run doit
-```
-And that's it!
-
+- Some rebuilt anomalies match the authors' posted portfolios less closely than
+  others; the per-anomaly correlations are in the report.
+- The interaction and WRDS financial-ratio results (Table 3 and Table 4 rows 2
+  and 3) are independent partial replications: the authors do not post those
+  portfolios, and the ratio data start in 1970.
+- CRSP's daily equal-weighted index ends in 2024, so the beta-arbitrage
+  anomaly cannot be computed after January 2025; the extension's outputs name
+  any portfolio without coverage, month by month.
+- A few replication cells miss their pre-set tolerance; the report lists each
+  one.
 
 ### Other commands
 

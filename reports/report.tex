@@ -177,6 +177,17 @@ retained, which is the paper's case against characteristic sparsity.}
 \label{fig:dual}
 \end{figure}
 
+\begin{figure}[htbp]
+\centering
+\includegraphicsifexists[width=0.7\textwidth]{\PathToOutput/fig_oos_sharpe_l2.png}
+\caption{Out-of-sample Sharpe ratio of the SDF portfolio along the L2
+shrinkage path (50 anomaly portfolios). The reader should compare where it
+peaks with the $\kappa$ that maximizes the out-of-sample $R^2$ in
+Figure~\ref{fig:path}: the two criteria need not pick the same amount of
+shrinkage.}
+\label{fig:oos_sharpe}
+\end{figure}
+
 \inputifexists{\PathToOutput/replication_figure_checks.tex}
 
 \subsection{Table 3: models with interactions}

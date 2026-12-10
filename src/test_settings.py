@@ -14,15 +14,22 @@ def test_locked_constants_ignore_environment(monkeypatch):
     """An environment variable must not change a locked constant."""
     monkeypatch.setenv("START_DATE", "1999-01-01")
     monkeypatch.setenv("END_DATE", "1999-12-31")
+    monkeypatch.setenv("CRSP_INDEX_END_DATE", "1999-12-31")
     assert settings.config("START_DATE") == settings.START_DATE
     assert settings.config("END_DATE") == settings.END_DATE
+    assert settings.config("CRSP_INDEX_END_DATE") == settings.CRSP_INDEX_END_DATE
 
 
 def test_locked_constants_ignore_cli():
     """A command-line flag must not change a locked constant."""
-    cli = {"START_DATE": "1999-01-01", "END_DATE": "1999-12-31"}
+    cli = {
+        "START_DATE": "1999-01-01",
+        "END_DATE": "1999-12-31",
+        "CRSP_INDEX_END_DATE": "1999-12-31",
+    }
     assert settings.config("START_DATE", cli_vars=cli) == settings.START_DATE
     assert settings.config("END_DATE", cli_vars=cli) == settings.END_DATE
+    assert settings.config("CRSP_INDEX_END_DATE", cli_vars=cli) == settings.CRSP_INDEX_END_DATE
 
 
 def test_paper_sample_ordering():
@@ -32,6 +39,11 @@ def test_paper_sample_ordering():
     assert settings.PAPER_ANOMALY_START < settings.PAPER_TRAIN_END
     assert settings.PAPER_TRAIN_END < settings.PAPER_END <= settings.END_DATE
     assert settings.PAPER_TRAIN_END == datetime(2004, 12, 31)
+
+
+def test_crsp_index_end_precedes_the_project_end():
+    assert settings.CRSP_INDEX_END_DATE == datetime(2024, 12, 31)
+    assert settings.CRSP_INDEX_END_DATE < settings.END_DATE
 
 
 def test_a_default_is_returned_for_an_unset_variable(monkeypatch):
