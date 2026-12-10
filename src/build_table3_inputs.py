@@ -11,7 +11,7 @@ import argparse
 from pathlib import Path
 import pandas as pd
 import build_portfolios as bp
-from own_build import build_characteristics, daily_loader
+from own_build import daily_loader
 from calc_monthly_panel import build_monthly_panel
 from compare_with_posted import parquet_window_provider
 from assemble_own_returns_table import assemble_returns_table
@@ -160,7 +160,7 @@ def build(panel, data_dir, end_year):
     print(f'{panel}: {chars.shape[1]} characteristics; building interactions', flush=True)
     window = parquet_window_provider(set(years), daily_loader(data_dir))
     raw = bp.build_portfolio_returns(chars, cap, window, interactions=True)
-    table = assemble_returns_table(raw, load_ff_daily(data_dir), (start,'2017-12-31'), drop_constant=True)
+    table = assemble_returns_table(raw, load_ff_daily(data_dir), (start, f'{end_year}-12-31'), drop_constant=True)
     path = returns_table_path(name,'own','daily',data_dir=data_dir)
     save_returns_table(table,path)
     print(path, table.shape, flush=True)

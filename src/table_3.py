@@ -15,7 +15,6 @@ exact replication of the published results.
 """
 import argparse
 from pathlib import Path
-import numpy as np
 import pandas as pd
 from paper_values import TABLE_3A, TABLE_3B
 from replication_tolerances import OWN_BUILD

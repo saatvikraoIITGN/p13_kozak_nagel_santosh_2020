@@ -193,6 +193,36 @@ def test_interaction_portfolio_counts(n, total):
     assert np.allclose(out.abs().sum(), 1, atol=1e-9)
 
 
+def test_build_uses_the_requested_end_year_for_the_returns_window(monkeypatch, tmp_path):
+    dates = pd.date_range("1974-02-01", "2025-12-31", freq="ME")
+    chars = pd.DataFrame(
+        {f"c{i}": 0.1 for i in range(50)},
+        index=pd.MultiIndex.from_product([dates, [1]], names=["date", "permno"]),
+    )
+    cap = pd.DataFrame({"market_cap": 1_000_000.0}, index=chars.index)
+    captured = {}
+
+    monkeypatch.setattr(
+        b3.pd,
+        "read_parquet",
+        lambda path: chars if "characteristics" in str(path) else cap,
+    )
+    monkeypatch.setattr(b3, "parquet_window_provider", lambda years, loader: lambda *args: None)
+    monkeypatch.setattr(b3.bp, "build_portfolio_returns", lambda *args, **kwargs: pd.DataFrame())
+    monkeypatch.setattr(b3, "load_ff_daily", lambda data_dir: pd.DataFrame())
+
+    def assemble(raw, factors, window, drop_constant):
+        captured["window"] = window
+        return pd.DataFrame()
+
+    monkeypatch.setattr(b3, "assemble_returns_table", assemble)
+    monkeypatch.setattr(b3, "save_returns_table", lambda table, path: None)
+
+    b3.build("a", tmp_path, 2025)
+
+    assert captured["window"] == ("1974-02-01", "2025-12-31")
+
+
 # ---------------------------------------------------------------- dependency on PR #63
 def test_table_4_own_contract_with_table_4_module():
     """table_4_own needs these names from table_4 (PR #63); skipped until that PR is merged."""
