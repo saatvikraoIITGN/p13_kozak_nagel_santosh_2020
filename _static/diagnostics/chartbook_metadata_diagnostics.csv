@@ -1,3 +1,48 @@
 Name,Metadata Complete,Object Type,Identifier,Pipeline,Missing Fields,Page Link
-P13 Shrinking the Cross-Section,True,pipeline,saatvikraoiitgn/p13_kozak_nagel_santosh_2020,saatvikraoiitgn/p13_kozak_nagel_santosh_2020,,../index.html
-Table 1(a) replication,True,dataframe,table_1a_replication,saatvikraoiitgn/p13_kozak_nagel_santosh_2020,,./dataframes/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/table_1a_replication.html
+P13 Shrinking the Cross-Section,True,pipeline,p13,p13,,../index.html
+Clean: Characteristics of the 50 anomalies,True,dataframe,s0_clean_anomaly50_characteristics,p13,,./dataframes/p13/s0_clean_anomaly50_characteristics.html
+Clean: Market capitalization for portfolio weights,True,dataframe,s0_clean_anomaly50_market_cap,p13,,./dataframes/p13/s0_clean_anomaly50_market_cap.html
+Clean: Daily-return anomaly characteristics,True,dataframe,s0_clean_daily_anomaly_characteristics,p13,,./dataframes/p13/s0_clean_daily_anomaly_characteristics.html
+Clean: Industry anomaly characteristics,True,dataframe,s0_clean_industry_anomaly_characteristics,p13,,./dataframes/p13/s0_clean_industry_anomaly_characteristics.html
+Clean: Share-based anomaly characteristics,True,dataframe,s0_clean_share_anomaly_characteristics,p13,,./dataframes/p13/s0_clean_share_anomaly_characteristics.html
+Clean: Short-interest characteristic,True,dataframe,s0_clean_short_interest_characteristic,p13,,./dataframes/p13/s0_clean_short_interest_characteristic.html
+Data: inventory of all datasets,True,dataframe,s0_data_inventory,p13,,./dataframes/p13/s0_data_inventory.html
+"Portfolios: Own build: 50 anomaly portfolios, daily",True,dataframe,s0_portfolio_anom50,p13,,./dataframes/p13/s0_portfolio_anom50.html
+"Portfolios: Own build: 1,375 anomaly and interaction portfolios, daily",True,dataframe,s0_portfolio_anom50inter,p13,,./dataframes/p13/s0_portfolio_anom50inter.html
+"Portfolios: Own build: financial-ratio portfolios, daily",True,dataframe,s0_portfolio_wfr80,p13,,./dataframes/p13/s0_portfolio_wfr80.html
+"Portfolios: Own build: financial-ratio interaction portfolios, daily",True,dataframe,s0_portfolio_wfr80inter,p13,,./dataframes/p13/s0_portfolio_wfr80inter.html
+Raw: Compustat annual fundamentals,True,dataframe,s0_raw_compustat_annual,p13,,./dataframes/p13/s0_raw_compustat_annual.html
+Raw: Compustat annual items for the anomalies,True,dataframe,s0_raw_compustat_annual_anomalies,p13,,./dataframes/p13/s0_raw_compustat_annual_anomalies.html
+Raw: Compustat quarterly items for the anomalies,True,dataframe,s0_raw_compustat_quarterly_anomalies,p13,,./dataframes/p13/s0_raw_compustat_quarterly_anomalies.html
+Raw: Compustat short interest,True,dataframe,s0_raw_compustat_short_interest,p13,,./dataframes/p13/s0_raw_compustat_short_interest.html
+Raw: CRSP-Compustat link table,True,dataframe,s0_raw_crsp_comp_link,p13,,./dataframes/p13/s0_raw_crsp_comp_link.html
+Raw: CRSP daily stock file (one file per year),True,dataframe,s0_raw_crsp_daily,p13,,./dataframes/p13/s0_raw_crsp_daily.html
+Raw: CRSP daily market index,True,dataframe,s0_raw_crsp_dsi,p13,,./dataframes/p13/s0_raw_crsp_dsi.html
+Raw: CRSP listing dates,True,dataframe,s0_raw_crsp_listing_dates,p13,,./dataframes/p13/s0_raw_crsp_listing_dates.html
+Raw: CRSP monthly stock file,True,dataframe,s0_raw_crsp_monthly_ciz,p13,,./dataframes/p13/s0_raw_crsp_monthly_ciz.html
+Raw: CRSP monthly shares outstanding,True,dataframe,s0_raw_crsp_monthly_shares,p13,,./dataframes/p13/s0_raw_crsp_monthly_shares.html
+"Raw: Fama-French five factors, daily (WRDS copy)",True,dataframe,s0_raw_ff5_factors_daily,p13,,./dataframes/p13/s0_raw_ff5_factors_daily.html
+"Raw: Fama-French factors, daily (WRDS copy)",True,dataframe,s0_raw_ff_factors_daily,p13,,./dataframes/p13/s0_raw_ff_factors_daily.html
+"Raw: Fama-French factors, monthly (WRDS copy)",True,dataframe,s0_raw_ff_factors_monthly,p13,,./dataframes/p13/s0_raw_ff_factors_monthly.html
+"Raw: Authors' 50 anomaly portfolios, daily",True,dataframe,s0_raw_kozak_anomalies_daily,p13,,./dataframes/p13/s0_raw_kozak_anomalies_daily.html
+"Raw: Fama-French 25 portfolios, daily",True,dataframe,s0_raw_kozak_ff25_daily,p13,,./dataframes/p13/s0_raw_kozak_ff25_daily.html
+"Raw: Fama-French three factors, daily",True,dataframe,s0_raw_kozak_ff_factors_daily,p13,,./dataframes/p13/s0_raw_kozak_ff_factors_daily.html
+Raw: WRDS Financial Ratios by year,True,dataframe,s0_raw_wfr,p13,,./dataframes/p13/s0_raw_wfr.html
+Validation: 50 anomalies vs posted,True,dataframe,s1_validation_anomaly50,p13,,./dataframes/p13/s1_validation_anomaly50.html
+Replication: Figure 2a data,True,dataframe,s2_replication_fig2a_data,p13,,./dataframes/p13/s2_replication_fig2a_data.html
+Replication: Figure 2b data,True,dataframe,s2_replication_fig2b_data,p13,,./dataframes/p13/s2_replication_fig2b_data.html
+Replication: Table 1(a),True,dataframe,s2_replication_table_1a,p13,,./dataframes/p13/s2_replication_table_1a.html
+Replication: Table 3(a),True,dataframe,s2_replication_table_3a,p13,,./dataframes/p13/s2_replication_table_3a.html
+Replication: Table 3(b),True,dataframe,s2_replication_table_3b,p13,,./dataframes/p13/s2_replication_table_3b.html
+"Replication: Table 4, WFR row",True,dataframe,s2_replication_table_4_row2_wfr,p13,,./dataframes/p13/s2_replication_table_4_row2_wfr.html
+"Replication: Table 4, interaction row",True,dataframe,s2_replication_table_4_row3_interactions,p13,,./dataframes/p13/s2_replication_table_4_row3_interactions.html
+Update: shrinkage path,True,dataframe,s3_update_shrinkage_path,p13,,./dataframes/p13/s3_update_shrinkage_path.html
+Update: Table 3(a),True,dataframe,s3_update_table_3a,p13,,./dataframes/p13/s3_update_table_3a.html
+Update: Table 3(b),True,dataframe,s3_update_table_3b,p13,,./dataframes/p13/s3_update_table_3b.html
+Extension: monthly kappa (data),True,dataframe,s4_extension_kappa_path,p13,,./dataframes/p13/s4_extension_kappa_path.html
+Extension: results by window,True,dataframe,s4_extension_metrics,p13,,./dataframes/p13/s4_extension_metrics.html
+Robustness: 35-anomaly set,True,dataframe,s5_robustness_portfolio_set,p13,,./dataframes/p13/s5_robustness_portfolio_set.html
+Robustness: design variants,True,dataframe,s5_robustness_variants,p13,,./dataframes/p13/s5_robustness_variants.html
+Replication: Figure 2a,False,chart,s2_replication_fig2a,p13,"frequency, observation_period, release_lag, release_timing, units",./charts/p13.s2_replication_fig2a.html
+Replication: Figure 2b,False,chart,s2_replication_fig2b,p13,"frequency, observation_period, release_lag, release_timing, units",./charts/p13.s2_replication_fig2b.html
+Extension: monthly kappa (chart),False,chart,s4_extension_kappa_path,p13,"frequency, observation_period, release_lag, release_timing, units",./charts/p13.s4_extension_kappa_path.html

@@ -1,6 +1,6 @@
 # P13 Shrinking the Cross-Section
 
-> A ChartBook pipeline, `saatvikraoiitgn/p13_kozak_nagel_santosh_2020`.
+> A ChartBook pipeline, `p13`.
 
 What it says of itself: “Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'.”
 
@@ -10,8 +10,56 @@ An ID is `pipeline:name` for a dataframe, `pipeline:chart/name` for a chart, `pi
 
 ## Pipelines
 
-- [P13 Shrinking the Cross-Section](index.html): `saatvikraoiitgn/p13_kozak_nagel_santosh_2020`. “Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'.”
+- [P13 Shrinking the Cross-Section](index.html): `p13`. “Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'.”
 
 ## Dataframes
 
-- [Table 1(a) replication](cb/dataframes/saatvikraoiitgn--p13_kozak_nagel_santosh_2020/table_1a_replication.html): `saatvikraoiitgn/p13_kozak_nagel_santosh_2020:table_1a_replication`. “The paper's eleven largest SDF coefficients (b, |t|) next to our estimates on the authors' posted daily portfolios, with the pre-set tolerance check per row.”
+- [Clean: Characteristics of the 50 anomalies](cb/dataframes/p13/s0_clean_anomaly50_characteristics.html): `p13:s0_clean_anomaly50_characteristics`. “One row per stock and date with the 50 anomaly characteristics.”
+- [Clean: Market capitalization for portfolio weights](cb/dataframes/p13/s0_clean_anomaly50_market_cap.html): `p13:s0_clean_anomaly50_market_cap`. “Prior-day market capitalization of each stock, used for the value weights.”
+- [Clean: Daily-return anomaly characteristics](cb/dataframes/p13/s0_clean_daily_anomaly_characteristics.html): `p13:s0_clean_daily_anomaly_characteristics`. “Monthly characteristics computed from daily returns (betas, volatility, liquidity).”
+- [Clean: Industry anomaly characteristics](cb/dataframes/p13/s0_clean_industry_anomaly_characteristics.html): `p13:s0_clean_industry_anomaly_characteristics`. “Monthly industry-based characteristics (industry momentum, industry reversals).”
+- [Clean: Share-based anomaly characteristics](cb/dataframes/p13/s0_clean_share_anomaly_characteristics.html): `p13:s0_clean_share_anomaly_characteristics`. “Monthly characteristics from shares outstanding and listing dates.”
+- [Clean: Short-interest characteristic](cb/dataframes/p13/s0_clean_short_interest_characteristic.html): `p13:s0_clean_short_interest_characteristic`. “Monthly short interest scaled by shares outstanding, lagged one month.”
+- [Data: inventory of all datasets](cb/dataframes/p13/s0_data_inventory.html): `p13:s0_data_inventory`. “One row per raw, clean and own-build dataset: role, source, producing task, upstream datasets, rows, columns, date range and size. Contains no data values.”
+- [Portfolios: Own build: 50 anomaly portfolios, daily](cb/dataframes/p13/s0_portfolio_anom50.html): `p13:s0_portfolio_anom50`. “The base 50 anomaly portfolios, extracted from the 1,375; used by the update, the extension and the validation.”
+- [Portfolios: Own build: 1,375 anomaly and interaction portfolios, daily](cb/dataframes/p13/s0_portfolio_anom50inter.html): `p13:s0_portfolio_anom50inter`. “Daily returns of the 50 anomalies plus squares and interactions (Table 3a, row 3 of Table 4).”
+- [Portfolios: Own build: financial-ratio portfolios, daily](cb/dataframes/p13/s0_portfolio_wfr80.html): `p13:s0_portfolio_wfr80`. “The base financial-ratio portfolios, extracted from the interaction set (row 2 of Table 4).”
+- [Portfolios: Own build: financial-ratio interaction portfolios, daily](cb/dataframes/p13/s0_portfolio_wfr80inter.html): `p13:s0_portfolio_wfr80inter`. “Daily returns of the financial-ratio portfolios with interactions (Table 3b).”
+- [Raw: Compustat annual fundamentals](cb/dataframes/p13/s0_raw_compustat_annual.html): `p13:s0_raw_compustat_annual`. “Annual balance-sheet and income-statement items.”
+- [Raw: Compustat annual items for the anomalies](cb/dataframes/p13/s0_raw_compustat_annual_anomalies.html): `p13:s0_raw_compustat_annual_anomalies`. “Annual items used by the accounting-based anomalies.”
+- [Raw: Compustat quarterly items for the anomalies](cb/dataframes/p13/s0_raw_compustat_quarterly_anomalies.html): `p13:s0_raw_compustat_quarterly_anomalies`. “Quarterly items used by the earnings-based anomalies.”
+- [Raw: Compustat short interest](cb/dataframes/p13/s0_raw_compustat_short_interest.html): `p13:s0_raw_compustat_short_interest`. “Short interest from the legacy and current Compustat tables, linked to CRSP.”
+- [Raw: CRSP-Compustat link table](cb/dataframes/p13/s0_raw_crsp_comp_link.html): `p13:s0_raw_crsp_comp_link`. “Links between CRSP permnos and Compustat gvkeys, with link dates.”
+- [Raw: CRSP daily stock file (one file per year)](cb/dataframes/p13/s0_raw_crsp_daily.html): `p13:s0_raw_crsp_daily`. “Daily returns, prices, shares and exchange codes of US common stocks, 1960 to 2025.”
+- [Raw: CRSP daily market index](cb/dataframes/p13/s0_raw_crsp_dsi.html): `p13:s0_raw_crsp_dsi`. “Daily value- and equal-weighted market returns. It ends on 2024-12-31 (issue #39).”
+- [Raw: CRSP listing dates](cb/dataframes/p13/s0_raw_crsp_listing_dates.html): `p13:s0_raw_crsp_listing_dates`. “First listing date of each stock, for the age-based anomalies.”
+- [Raw: CRSP monthly stock file](cb/dataframes/p13/s0_raw_crsp_monthly_ciz.html): `p13:s0_raw_crsp_monthly_ciz`. “Monthly stock returns and prices from the CRSP 2.0 (CIZ) format.”
+- [Raw: CRSP monthly shares outstanding](cb/dataframes/p13/s0_raw_crsp_monthly_shares.html): `p13:s0_raw_crsp_monthly_shares`. “Month-end shares outstanding, for the share-issuance anomalies.”
+- [Raw: Fama-French five factors, daily (WRDS copy)](cb/dataframes/p13/s0_raw_ff5_factors_daily.html): `p13:s0_raw_ff5_factors_daily`. “Daily five-factor returns (market, size, value, profitability, investment).”
+- [Raw: Fama-French factors, daily (WRDS copy)](cb/dataframes/p13/s0_raw_ff_factors_daily.html): `p13:s0_raw_ff_factors_daily`. “Daily market, size and value factors and the risk-free rate.”
+- [Raw: Fama-French factors, monthly (WRDS copy)](cb/dataframes/p13/s0_raw_ff_factors_monthly.html): `p13:s0_raw_ff_factors_monthly`. “Monthly Fama-French factors as served by WRDS.”
+- [Raw: Authors' 50 anomaly portfolios, daily](cb/dataframes/p13/s0_raw_kozak_anomalies_daily.html): `p13:s0_raw_kozak_anomalies_daily`. “The authors' daily returns of the 50 long-short anomaly portfolios, to 2017 (the reference data).”
+- [Raw: Fama-French 25 portfolios, daily](cb/dataframes/p13/s0_raw_kozak_ff25_daily.html): `p13:s0_raw_kozak_ff25_daily`. “Daily value-weighted returns of the 25 size and book-to-market portfolios (the warm-up in the paper's Figure 2).”
+- [Raw: Fama-French three factors, daily](cb/dataframes/p13/s0_raw_kozak_ff_factors_daily.html): `p13:s0_raw_kozak_ff_factors_daily`. “Daily Fama-French three factors, as posted with the authors' data.”
+- [Raw: WRDS Financial Ratios by year](cb/dataframes/p13/s0_raw_wfr.html): `p13:s0_raw_wfr`. “Monthly financial ratios by permno, 1970 to 2025 (not the full set of 80: some ratios are absent from the current table).”
+- [Validation: 50 anomalies vs posted](cb/dataframes/p13/s1_validation_anomaly50.html): `p13:s1_validation_anomaly50`. “Per-anomaly daily return correlation and annualized mean return of our rebuilt portfolios against the authors' posted ones. Eleven anomalies fall below 0.90; they are reported as known gaps.”
+- [Replication: Figure 2a data](cb/dataframes/p13/s2_replication_fig2a_data.html): `p13:s2_replication_fig2a_data`. “Data behind Figure 2a: in-sample and cross-validated R² with out-of-sample standard errors, by kappa, on the authors' Fama-French 25 portfolios.”
+- [Replication: Figure 2b data](cb/dataframes/p13/s2_replication_fig2b_data.html): `p13:s2_replication_fig2b_data`. “Data behind Figure 2b: best out-of-sample R², its standard error and the selected kappa by factor count and basis; ff_r2 is the SMB/HML benchmark at two factors.”
+- [Replication: Table 1(a)](cb/dataframes/p13/s2_replication_table_1a.html): `p13:s2_replication_table_1a`. “The paper's eleven largest SDF coefficients (b, |t|) next to our estimates on the authors' posted daily portfolios, with the pre-set tolerance check per row.”
+- [Replication: Table 3(a)](cb/dataframes/p13/s2_replication_table_3a.html): `p13:s2_replication_table_3a`. “Partial replication: estimated versus published SDF coefficients on our own build of the 1,375 anomaly and interaction portfolios, with the pre-set top-factor overlap check (this panel misses its tolerance).”
+- [Replication: Table 3(b)](cb/dataframes/p13/s2_replication_table_3b.html): `p13:s2_replication_table_3b`. “Partial replication: estimated versus published SDF coefficients on our own build of 3,400 portfolios from financial ratios and lagged returns, with the pre-set top-factor overlap check (this panel meets its tolerance).”
+- [Replication: Table 4, WFR row](cb/dataframes/p13/s2_replication_table_4_row2_wfr.html): `p13:s2_replication_table_4_row2_wfr`. “Annualized out-of-sample alpha and standard error against four benchmarks, paper versus ours, on our own build of the 80 financial-ratio portfolios.”
+- [Replication: Table 4, interaction row](cb/dataframes/p13/s2_replication_table_4_row3_interactions.html): `p13:s2_replication_table_4_row3_interactions`. “Annualized out-of-sample alpha and standard error against four benchmarks, paper versus ours, on our own build of the 1,375 anomaly interaction portfolios (the FF 6-factor cell misses its tolerance).”
+- [Update: shrinkage path](cb/dataframes/p13/s3_update_shrinkage_path.html): `p13:s3_update_shrinkage_path`. “Figures 4a and 4b summarized on the 50 own-build anomaly portfolios, for 1973-2017 and 1973 through 2025: cross-validated kappa, peak OOS R^2 of L2 and of level shrinkage, and the share of the maximal OOS R^2 reached with 2 PCs, 10 PCs and 10 raw portfolios.”
+- [Update: Table 3(a)](cb/dataframes/p13/s3_update_table_3a.html): `p13:s3_update_table_3a`. “The PC-based SDF on the own-build anomaly-interaction portfolios, estimated on the paper's sample and on the sample extended through 2025: days, portfolios, cross-validated kappa and R^2, the 11 largest PCs by |t|, and their overlap.”
+- [Update: Table 3(b)](cb/dataframes/p13/s3_update_table_3b.html): `p13:s3_update_table_3b`. “The same comparison for the own-build financial-ratio-interaction portfolios.”
+- [Extension: monthly kappa (data)](cb/dataframes/p13/s4_extension_kappa_path.html): `p13:s4_extension_kappa_path`. “For each monthly re-estimation block: the start date, training and test row counts, and the kappa and gamma used by each arm.”
+- [Extension: results by window](cb/dataframes/p13/s4_extension_metrics.html): `p13:s4_extension_metrics`. “Out-of-sample cross-sectional R^2 and annualized Sharpe ratio of the SDF portfolio for the rolling, fixed-kappa and fixed-gamma arms in the COVID-19 (2020-2021), pre-COVID (2015-2019) and post-COVID (2022-2025) windows.”
+- [Robustness: 35-anomaly set](cb/dataframes/p13/s5_robustness_portfolio_set.html): `p13:s5_robustness_portfolio_set`. “The same out-of-sample metrics as extension_metrics, on the 35 anomalies built before the decision of 2026-12-09 to use all 50 (issue #61).”
+- [Robustness: design variants](cb/dataframes/p13/s5_robustness_variants.html): `p13:s5_robustness_variants`. “For each variant (5- and 10-year rolling windows, quarterly and annual re-estimation, only the well-matched anomalies) and window: the rolling arm's out-of-sample R^2 and Sharpe, its differences to the fixed-kappa and fixed-gamma arms, and the pre-registered verdict.”
+
+## Charts
+
+- [Replication: Figure 2a](cb/charts/p13.s2_replication_fig2a.html): `p13:chart/s2_replication_fig2a`. “In-sample and out-of-sample cross-sectional R² across the L² shrinkage path.”
+- [Replication: Figure 2b](cb/charts/p13.s2_replication_fig2b.html): `p13:chart/s2_replication_fig2b`. “Out-of-sample R² by factor count for portfolios and principal components, with the SMB/HML benchmark.”
+- [Extension: monthly kappa (chart)](cb/charts/p13.s4_extension_kappa_path.html): `p13:chart/s4_extension_kappa_path`. “The rolling arm's cross-validated kappa each month against the fixed kappa and the kappa implied by a fixed gamma, with the COVID-19 window shaded.”

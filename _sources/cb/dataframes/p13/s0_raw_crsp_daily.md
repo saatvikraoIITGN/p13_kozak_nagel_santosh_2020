@@ -1,0 +1,81 @@
+# Dataframe: `p13:s0_raw_crsp_daily` - Raw: CRSP daily stock file (one file per year)
+
+
+```{raw} html
+<p class="cb-freshness">Data updated <time class="cb-relative-time" datetime="2026-12-10T06:37:37+00:00" title="2026-12-10 06:37 UTC">2026-12-10</time></p>
+```
+
+
+Daily returns, prices, shares and exchange codes of US common stocks, 1960 to 2025. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_daily` (`uv run doit pull:crsp_daily`, script `src/pull_CRSP_daily.py`), file `_data/CRSP_daily`. WRDS table(s): `crsp.dsf_v2`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`.
+
+
+## DataFrame Glimpse
+
+```text
+Rows: 10
+Columns: 3
+$ position <i64> 1, 2, 3, 4, 5
+$ column   <str> 'permno', 'date', 'ret', 'retx', 'prc'
+$ type     <str> 'int64', 'timestamp[ns]', 'double', 'double', 'double'
+
+
+```
+
+
+
+## Provenance
+
+
+
+What this is, where it is, what made it and from what, as `index.json` records it.
+
+| | |
+|--------------------------------|--------------------------------------------------------------------------------------|
+| What                           | Dataframe `p13:s0_raw_crsp_daily`, of pipeline `p13`     |
+| Where                          | `./_output/catalog_raw_crsp_daily.parquet`                                                                 |
+| Content                        | `sha256:b648d42d9b297f3e4dbb1362cc9547222db296f40cdf61ab3fa7d7a7c9259699` · 2,411 bytes · 10 rows · 3 columns                                                               |
+| Built by                       | `doit
+` in `p13`                                 |
+| Series                         | 3 columns documented                                             |
+
+
+
+
+
+## Dataframe Manifest
+
+| Dataframe Name                 | Raw: CRSP daily stock file (one file per year)                                                          |
+|--------------------------------|--------------------------------------------------------------------------------------|
+| Dataframe ID                   | [s0_raw_crsp_daily](../p13/s0_raw_crsp_daily.md)                                       |
+| Sources                        | CRSP                                          |
+| Providers                      | WRDS                                        |
+| Provider Links                 | https://wrds-www.wharton.upenn.edu/                                   |
+| Tags                           | Data, Raw, Crsp                                             |
+| Access Types                   | Subscription                                      |
+| How is data pulled?            | uv run doit pull:crsp_daily (src/pull_CRSP_daily.py)                                                   |
+| Dataframe Path                 | `./_output/catalog_raw_crsp_daily.parquet`                                                        |
+
+
+**Linked Charts:**
+
+- None
+
+
+## Pipeline Manifest
+
+| Pipeline Name                   | P13 Shrinking the Cross-Section                       |
+|---------------------------------|--------------------------------------------------------|
+| Pipeline ID                     | [p13](../../../index.md)              |
+| Maintainer                      | Saatvik Rao               |
+| Contributors                    | Saatvik Rao, Lena Nezamzadeh, Jake Schulgasser, Christo Ekimov |
+| Repository                     | https://github.com/saatvikraoIITGN/p13_kozak_nagel_santosh_2020                  |
+| OS Compatibility                | Windows, Linux, macOS |
+| Linked Dataframes               |  [p13:s0_clean_anomaly50_characteristics](../../dataframes/p13/s0_clean_anomaly50_characteristics.md)<br>  [p13:s0_clean_anomaly50_market_cap](../../dataframes/p13/s0_clean_anomaly50_market_cap.md)<br>  [p13:s0_clean_daily_anomaly_characteristics](../../dataframes/p13/s0_clean_daily_anomaly_characteristics.md)<br>  [p13:s0_clean_industry_anomaly_characteristics](../../dataframes/p13/s0_clean_industry_anomaly_characteristics.md)<br>  [p13:s0_clean_share_anomaly_characteristics](../../dataframes/p13/s0_clean_share_anomaly_characteristics.md)<br>  [p13:s0_clean_short_interest_characteristic](../../dataframes/p13/s0_clean_short_interest_characteristic.md)<br>  [p13:s0_data_inventory](../../dataframes/p13/s0_data_inventory.md)<br>  [p13:s0_portfolio_anom50](../../dataframes/p13/s0_portfolio_anom50.md)<br>  [p13:s0_portfolio_anom50inter](../../dataframes/p13/s0_portfolio_anom50inter.md)<br>  [p13:s0_portfolio_wfr80](../../dataframes/p13/s0_portfolio_wfr80.md)<br>  [p13:s0_portfolio_wfr80inter](../../dataframes/p13/s0_portfolio_wfr80inter.md)<br>  [p13:s0_raw_compustat_annual](../../dataframes/p13/s0_raw_compustat_annual.md)<br>  [p13:s0_raw_compustat_annual_anomalies](../../dataframes/p13/s0_raw_compustat_annual_anomalies.md)<br>  [p13:s0_raw_compustat_quarterly_anomalies](../../dataframes/p13/s0_raw_compustat_quarterly_anomalies.md)<br>  [p13:s0_raw_compustat_short_interest](../../dataframes/p13/s0_raw_compustat_short_interest.md)<br>  [p13:s0_raw_crsp_comp_link](../../dataframes/p13/s0_raw_crsp_comp_link.md)<br>  [p13:s0_raw_crsp_daily](../../dataframes/p13/s0_raw_crsp_daily.md)<br>  [p13:s0_raw_crsp_dsi](../../dataframes/p13/s0_raw_crsp_dsi.md)<br>  [p13:s0_raw_crsp_listing_dates](../../dataframes/p13/s0_raw_crsp_listing_dates.md)<br>  [p13:s0_raw_crsp_monthly_ciz](../../dataframes/p13/s0_raw_crsp_monthly_ciz.md)<br>  [p13:s0_raw_crsp_monthly_shares](../../dataframes/p13/s0_raw_crsp_monthly_shares.md)<br>  [p13:s0_raw_ff5_factors_daily](../../dataframes/p13/s0_raw_ff5_factors_daily.md)<br>  [p13:s0_raw_ff_factors_daily](../../dataframes/p13/s0_raw_ff_factors_daily.md)<br>  [p13:s0_raw_ff_factors_monthly](../../dataframes/p13/s0_raw_ff_factors_monthly.md)<br>  [p13:s0_raw_kozak_anomalies_daily](../../dataframes/p13/s0_raw_kozak_anomalies_daily.md)<br>  [p13:s0_raw_kozak_ff25_daily](../../dataframes/p13/s0_raw_kozak_ff25_daily.md)<br>  [p13:s0_raw_kozak_ff_factors_daily](../../dataframes/p13/s0_raw_kozak_ff_factors_daily.md)<br>  [p13:s0_raw_wfr](../../dataframes/p13/s0_raw_wfr.md)<br>  [p13:s1_validation_anomaly50](../../dataframes/p13/s1_validation_anomaly50.md)<br>  [p13:s2_replication_fig2a_data](../../dataframes/p13/s2_replication_fig2a_data.md)<br>  [p13:s2_replication_fig2b_data](../../dataframes/p13/s2_replication_fig2b_data.md)<br>  [p13:s2_replication_table_1a](../../dataframes/p13/s2_replication_table_1a.md)<br>  [p13:s2_replication_table_3a](../../dataframes/p13/s2_replication_table_3a.md)<br>  [p13:s2_replication_table_3b](../../dataframes/p13/s2_replication_table_3b.md)<br>  [p13:s2_replication_table_4_row2_wfr](../../dataframes/p13/s2_replication_table_4_row2_wfr.md)<br>  [p13:s2_replication_table_4_row3_interactions](../../dataframes/p13/s2_replication_table_4_row3_interactions.md)<br>  [p13:s3_update_shrinkage_path](../../dataframes/p13/s3_update_shrinkage_path.md)<br>  [p13:s3_update_table_3a](../../dataframes/p13/s3_update_table_3a.md)<br>  [p13:s3_update_table_3b](../../dataframes/p13/s3_update_table_3b.md)<br>  [p13:s4_extension_kappa_path](../../dataframes/p13/s4_extension_kappa_path.md)<br>  [p13:s4_extension_metrics](../../dataframes/p13/s4_extension_metrics.md)<br>  [p13:s5_robustness_portfolio_set](../../dataframes/p13/s5_robustness_portfolio_set.md)<br>  [p13:s5_robustness_variants](../../dataframes/p13/s5_robustness_variants.md)<br>  |
+
+
+**Build Commands:**
+```
+doit
+
+```
+
