@@ -79,13 +79,16 @@ def test_summary_counts_and_text_report_flips_against_the_baseline():
     s = er.robustness_summary(results).set_index("window")
     assert s.loc["covid", "variants_rolling_better"] == 2 and s.loc["pre_covid", "variants_rolling_better"] == 1
     text = er.summary_text(results)
-    assert "covid: 2 of 2" in text and "window_5y in pre-covid" in text
+    assert "_" not in text  # the text is included in LaTeX, where an underscore would not compile
+    assert "covid: 2 of 2" in text and "window 5y in pre-covid" in text
     # both reference arms are reported in the text and the table
     results_gamma = results.assign(reference="fixed_gamma", rolling_better=~results["rolling_better"])
     both = pd.concat([results, results_gamma], ignore_index=True)
     both_text = er.summary_text(both)
+    assert "_" not in both_text
     assert "versus fixed kappa" in both_text and "versus fixed gamma" in both_text
     assert "covid: 0 of 2" in both_text  # the gamma arm's counts are separate from the kappa arm's
     tex = er.robustness_tex(both)
+    assert "_" not in tex  # variant and window names are written with spaces and hyphens
     assert "vs fixed $\\kappa$" in tex and "vs fixed $\\gamma$" in tex
     assert tex.count("better") >= 6 and tex.count("\\\\") >= 8

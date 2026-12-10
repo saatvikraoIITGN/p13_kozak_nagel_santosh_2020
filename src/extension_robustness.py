@@ -129,7 +129,7 @@ def _reference_sentence(results, reference):
     text += ("In the baseline rolling wins: " + ", ".join(base_wins) + ". ") if base_wins else "In the baseline rolling wins no window. "
     if flipped:
         text += "Variants that change a baseline verdict: " + "; ".join(
-            f"{v} in {w.replace('_', '-')}" for v, w in flipped) + "."
+            f"{v.replace('_', ' ')} in {w.replace('_', '-')}" for v, w in flipped) + "."
     else:
         text += "No variant changes a baseline verdict."
     return text
