@@ -11,6 +11,7 @@ from pull_CRSP_daily import (
     daily_year_path,
     load_CRSP_daily,
     pull_CRSP_daily,
+    pull_CRSP_daily_index,
     years_between,
 )
 
@@ -75,3 +76,27 @@ def test_years_without_rows_are_skipped_and_left_out_of_manifest(tmp_path, monke
     assert years == [2024]
     assert json.loads((tmp_path / "CRSP_daily_manifest.json").read_text())["years"] == [2024]
     assert not daily_year_path(2025, tmp_path).exists()
+
+
+def test_daily_index_pull_uses_the_separate_2024_end_date(monkeypatch):
+    import pull_CRSP_daily as module
+
+    class FakeDb:
+        def __init__(self):
+            self.query = None
+
+        def raw_sql(self, query, date_cols=None):
+            self.query = query
+            return pd.DataFrame({"date": [pd.Timestamp("2024-12-31")]})
+
+        def close(self):
+            pass
+
+    db = FakeDb()
+    monkeypatch.setattr(module, "_connect", lambda username=None: db)
+
+    result = pull_CRSP_daily_index()
+
+    assert result["date"].iloc[0] == pd.Timestamp("2024-12-31")
+    assert "AND '2024-12-31'" in db.query
+    assert "AND '2025-12-31'" not in db.query
