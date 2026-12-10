@@ -1,8 +1,9 @@
 [project]
+id = "p13"
 name = "P13 Shrinking the Cross-Section"
 description = "Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'."
 maintainer = "Saatvik Rao"
-contributors = ["Saatvik Rao", "Lena Nezamzadeh", "Jake Schulgasser", "cekimov"]
+contributors = ["Saatvik Rao", "Lena Nezamzadeh", "Jake Schulgasser", "Christo Ekimov"]
 os_compatibility = ["Windows", "Linux", "macOS"]
 build = """
 doit
@@ -13,194 +14,634 @@ docs = "An introductory walkthrough of the reference anomaly portfolios, cross-v
 description = "Tour of the authors' 50 anomaly portfolios, the cross-validated shrinkage choice, and the Table 1(a) comparison with the paper."
 path = "_output/01_tour.ipynb"
 
-[dataframes.table_1a_replication]
-name = "Table 1(a) replication"
+# BEGIN GENERATED DATA REGISTRATIONS (src/build_data_catalog.py --write-docs)
+
+[dataframes.s0_data_inventory]
+name = "Data: inventory of all datasets"
+description = "One row per raw, clean and own-build dataset: role, source, producing task, upstream datasets, rows, columns, date range and size. Contains no data values."
+sources = ["CRSP", "Compustat", "WRDS Financial Ratios", "Fama-French factors", "Authors' posted portfolios"]
+providers = ["WRDS", "Serhiy Kozak (GitHub)"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://github.com/serhiykozak/SCS/tree/master/Data"]
+access_types = ["Subscription", "Public"]
+license = "Metadata only; no licensed values."
+restrictions = "Describes licensed WRDS datasets without publishing their contents."
+pull_method = "uv run python src/build_data_catalog.py (reads parquet footers, CSV headers and one date column)"
+tags = ["Data", "Lineage"]
+path = "./_output/data_inventory.parquet"
+docs = "The lineage of the whole pipeline in one table (columns: key, role, name, access, producing_task, script, upstream, source_tables, n_files, n_rows, n_columns, date_min, date_max, size_mb). Covers all datasets below; the full map is on the Data Lineage page."
+
+[dataframes.s0_raw_crsp_daily]
+name = "Raw: CRSP daily stock file (one file per year)"
+description = "Daily returns, prices, shares and exchange codes of US common stocks, 1960 to 2025."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_daily (src/pull_CRSP_daily.py)"
+tags = ["Data", "Raw", "CRSP"]
+path = "./_output/catalog_raw_crsp_daily.parquet"
+docs = "Daily returns, prices, shares and exchange codes of US common stocks, 1960 to 2025. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_daily` (`uv run doit pull:crsp_daily`, script `src/pull_CRSP_daily.py`), file `_data/CRSP_daily`. WRDS table(s): `crsp.dsf_v2`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_crsp_dsi]
+name = "Raw: CRSP daily market index"
+description = "Daily value- and equal-weighted market returns. It ends on 2024-12-31 (issue #39)."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_daily (src/pull_CRSP_daily.py)"
+tags = ["Data", "Raw", "CRSP"]
+path = "./_output/catalog_raw_crsp_dsi.parquet"
+docs = "Daily value- and equal-weighted market returns. It ends on 2024-12-31 (issue #39). Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_daily` (`uv run doit pull:crsp_daily`, script `src/pull_CRSP_daily.py`), file `_data/CRSP_dsi.parquet`. WRDS table(s): `crsp.dsi`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_crsp_monthly_ciz]
+name = "Raw: CRSP monthly stock file"
+description = "Monthly stock returns and prices from the CRSP 2.0 (CIZ) format."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_compustat (src/pull_CRSP_Compustat.py)"
+tags = ["Data", "Raw", "CRSP"]
+path = "./_output/catalog_raw_crsp_monthly_ciz.parquet"
+docs = "Monthly stock returns and prices from the CRSP 2.0 (CIZ) format. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_compustat` (`uv run doit pull:crsp_compustat`, script `src/pull_CRSP_Compustat.py`), file `_data/CRSP_stock_ciz.parquet`. WRDS table(s): `crsp.msf_v2`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_crsp_comp_link]
+name = "Raw: CRSP-Compustat link table"
+description = "Links between CRSP permnos and Compustat gvkeys, with link dates."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_compustat (src/pull_CRSP_Compustat.py)"
+tags = ["Data", "Raw", "CRSP"]
+path = "./_output/catalog_raw_crsp_comp_link.parquet"
+docs = "Links between CRSP permnos and Compustat gvkeys, with link dates. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_compustat` (`uv run doit pull:crsp_compustat`, script `src/pull_CRSP_Compustat.py`), file `_data/CRSP_Comp_Link_Table.parquet`. WRDS table(s): `crsp.ccmxpf_linktable`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_compustat_annual]
+name = "Raw: Compustat annual fundamentals"
+description = "Annual balance-sheet and income-statement items."
+sources = ["Compustat"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_compustat (src/pull_CRSP_Compustat.py)"
+tags = ["Data", "Raw", "Compustat"]
+path = "./_output/catalog_raw_compustat_annual.parquet"
+docs = "Annual balance-sheet and income-statement items. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_compustat` (`uv run doit pull:crsp_compustat`, script `src/pull_CRSP_Compustat.py`), file `_data/Compustat.parquet`. WRDS table(s): `comp.funda`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_ff_factors_monthly]
+name = "Raw: Fama-French factors, monthly (WRDS copy)"
+description = "Monthly Fama-French factors as served by WRDS."
+sources = ["Fama-French factors"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_compustat (src/pull_CRSP_Compustat.py)"
+tags = ["Data", "Raw", "Fama-French factors"]
+path = "./_output/catalog_raw_ff_factors_monthly.parquet"
+docs = "Monthly Fama-French factors as served by WRDS. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_compustat` (`uv run doit pull:crsp_compustat`, script `src/pull_CRSP_Compustat.py`), file `_data/FF_FACTORS.parquet`. WRDS table(s): `ff library`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_ff_factors_daily]
+name = "Raw: Fama-French factors, daily (WRDS copy)"
+description = "Daily market, size and value factors and the risk-free rate."
+sources = ["Fama-French factors"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull_ff_daily (src/pull_ff_daily.py)"
+tags = ["Data", "Raw", "Fama-French factors"]
+path = "./_output/catalog_raw_ff_factors_daily.parquet"
+docs = "Daily market, size and value factors and the risk-free rate. Upstream datasets: none (pulled directly from the source). Written by doit task `pull_ff_daily` (`uv run doit pull_ff_daily`, script `src/pull_ff_daily.py`), file `_data/FF_factors_daily.parquet`. WRDS table(s): `ff.factors_daily`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_ff5_factors_daily]
+name = "Raw: Fama-French five factors, daily (WRDS copy)"
+description = "Daily five-factor returns (market, size, value, profitability, investment)."
+sources = ["Fama-French factors"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull_ff_daily (src/pull_ff_daily.py)"
+tags = ["Data", "Raw", "Fama-French factors"]
+path = "./_output/catalog_raw_ff5_factors_daily.parquet"
+docs = "Daily five-factor returns (market, size, value, profitability, investment). Upstream datasets: none (pulled directly from the source). Written by doit task `pull_ff_daily` (`uv run doit pull_ff_daily`, script `src/pull_ff_daily.py`), file `_data/FF5_factors_daily.parquet`. WRDS table(s): `ff.fivefactors_daily`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_compustat_annual_anomalies]
+name = "Raw: Compustat annual items for the anomalies"
+description = "Annual items used by the accounting-based anomalies."
+sources = ["Compustat"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:compustat_anomalies (src/pull_compustat_anomalies.py)"
+tags = ["Data", "Raw", "Compustat"]
+path = "./_output/catalog_raw_compustat_annual_anomalies.parquet"
+docs = "Annual items used by the accounting-based anomalies. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:compustat_anomalies` (`uv run doit pull:compustat_anomalies`, script `src/pull_compustat_anomalies.py`), file `_data/Compustat_annual_anomalies.parquet`. WRDS table(s): `comp.funda`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_compustat_quarterly_anomalies]
+name = "Raw: Compustat quarterly items for the anomalies"
+description = "Quarterly items used by the earnings-based anomalies."
+sources = ["Compustat"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:compustat_anomalies (src/pull_compustat_anomalies.py)"
+tags = ["Data", "Raw", "Compustat"]
+path = "./_output/catalog_raw_compustat_quarterly_anomalies.parquet"
+docs = "Quarterly items used by the earnings-based anomalies. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:compustat_anomalies` (`uv run doit pull:compustat_anomalies`, script `src/pull_compustat_anomalies.py`), file `_data/Compustat_quarterly_anomalies.parquet`. WRDS table(s): `comp.fundq`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_crsp_listing_dates]
+name = "Raw: CRSP listing dates"
+description = "First listing date of each stock, for the age-based anomalies."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_listing (src/pull_crsp_supplemental.py)"
+tags = ["Data", "Raw", "CRSP"]
+path = "./_output/catalog_raw_crsp_listing_dates.parquet"
+docs = "First listing date of each stock, for the age-based anomalies. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_listing` (`uv run doit pull:crsp_listing`, script `src/pull_crsp_supplemental.py`), file `_data/CRSP_listing_dates.parquet`. WRDS table(s): `crsp.stocknames`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_crsp_monthly_shares]
+name = "Raw: CRSP monthly shares outstanding"
+description = "Month-end shares outstanding, for the share-issuance anomalies."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull:crsp_listing (src/pull_crsp_supplemental.py)"
+tags = ["Data", "Raw", "CRSP"]
+path = "./_output/catalog_raw_crsp_monthly_shares.parquet"
+docs = "Month-end shares outstanding, for the share-issuance anomalies. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:crsp_listing` (`uv run doit pull:crsp_listing`, script `src/pull_crsp_supplemental.py`), file `_data/CRSP_monthly_shares.parquet`. WRDS table(s): `crsp.msf_v2`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_compustat_short_interest]
+name = "Raw: Compustat short interest"
+description = "Short interest from the legacy and current Compustat tables, linked to CRSP."
+sources = ["Compustat"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull_anomaly_inputs:short_interest (src/pull_short_interest.py)"
+tags = ["Data", "Raw", "Compustat"]
+path = "./_output/catalog_raw_compustat_short_interest.parquet"
+docs = "Short interest from the legacy and current Compustat tables, linked to CRSP. Upstream datasets: none (pulled directly from the source). Written by doit task `pull_anomaly_inputs:short_interest` (`uv run doit pull_anomaly_inputs:short_interest`, script `src/pull_short_interest.py`), file `_data/Compustat_short_interest.parquet`. WRDS table(s): `comp.sec_shortint_legacy, comp.sec_shortint, crsp.ccmxpf_lnkhist`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_wfr]
+name = "Raw: WRDS Financial Ratios by year"
+description = "Monthly financial ratios by permno, 1970 to 2025 (not the full set of 80: some ratios are absent from the current table)."
+sources = ["WRDS Financial Ratios"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Licensed through the WRDS subscription of the University of Chicago. The data are not in the repository and are not published; this page lists the schema only."
+pull_method = "uv run doit pull_wfr_inputs (src/pull_wfr.py)"
+tags = ["Data", "Raw", "WRDS Financial Ratios"]
+path = "./_output/catalog_raw_wfr.parquet"
+docs = "Monthly financial ratios by permno, 1970 to 2025 (not the full set of 80: some ratios are absent from the current table). Upstream datasets: none (pulled directly from the source). Written by doit task `pull_wfr_inputs` (`uv run doit pull_wfr_inputs`, script `src/pull_wfr.py`), file `_data/WFR`. WRDS table(s): `wrdsapps_finratio_ccm.firm_ratio_ccm`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_raw_kozak_anomalies_daily]
+name = "Raw: Authors' 50 anomaly portfolios, daily"
+description = "The authors' daily returns of the 50 long-short anomaly portfolios, to 2017 (the reference data)."
+sources = ["Authors' posted portfolios"]
+providers = ["Serhiy Kozak (GitHub)"]
+provider_links = ["https://github.com/serhiykozak/SCS/tree/master/Data"]
+access_types = ["Public"]
+license = "Public"
+restrictions = "Public: posted by the authors of the paper; free to download."
+pull_method = "uv run doit pull:kozak (src/pull_kozak_data.py)"
+tags = ["Data", "Raw", "Authors' posted portfolios"]
+path = "./_output/catalog_raw_kozak_anomalies_daily.parquet"
+docs = "The authors' daily returns of the 50 long-short anomaly portfolios, to 2017 (the reference data). Upstream datasets: none (pulled directly from the source). Written by doit task `pull:kozak` (`uv run doit pull:kozak`, script `src/pull_kozak_data.py`), file `_data/kozak/managed_portfolios_anom_d_50.csv`. The registered file lists the columns of the authors' public file; the data are at the provider link."
+
+[dataframes.s0_raw_kozak_ff25_daily]
+name = "Raw: Fama-French 25 portfolios, daily"
+description = "Daily value-weighted returns of the 25 size and book-to-market portfolios (the warm-up in the paper's Figure 2)."
+sources = ["Authors' posted portfolios"]
+providers = ["Serhiy Kozak (GitHub)"]
+provider_links = ["https://github.com/serhiykozak/SCS/tree/master/Data"]
+access_types = ["Public"]
+license = "Public"
+restrictions = "Public: posted by the authors of the paper; free to download."
+pull_method = "uv run doit pull:kozak (src/pull_kozak_data.py)"
+tags = ["Data", "Raw", "Authors' posted portfolios"]
+path = "./_output/catalog_raw_kozak_ff25_daily.parquet"
+docs = "Daily value-weighted returns of the 25 size and book-to-market portfolios (the warm-up in the paper's Figure 2). Upstream datasets: none (pulled directly from the source). Written by doit task `pull:kozak` (`uv run doit pull:kozak`, script `src/pull_kozak_data.py`), file `_data/kozak/25_Portfolios_5x5_Daily_average_value_weighted_returns_daily.csv`. The registered file lists the columns of the authors' public file; the data are at the provider link."
+
+[dataframes.s0_raw_kozak_ff_factors_daily]
+name = "Raw: Fama-French three factors, daily"
+description = "Daily Fama-French three factors, as posted with the authors' data."
+sources = ["Authors' posted portfolios"]
+providers = ["Serhiy Kozak (GitHub)"]
+provider_links = ["https://github.com/serhiykozak/SCS/tree/master/Data"]
+access_types = ["Public"]
+license = "Public"
+restrictions = "Public: posted by the authors of the paper; free to download."
+pull_method = "uv run doit pull:kozak (src/pull_kozak_data.py)"
+tags = ["Data", "Raw", "Authors' posted portfolios"]
+path = "./_output/catalog_raw_kozak_ff_factors_daily.parquet"
+docs = "Daily Fama-French three factors, as posted with the authors' data. Upstream datasets: none (pulled directly from the source). Written by doit task `pull:kozak` (`uv run doit pull:kozak`, script `src/pull_kozak_data.py`), file `_data/kozak/F-F_Research_Data_Factors_daily.csv`. The registered file lists the columns of the authors' public file; the data are at the provider link."
+
+[dataframes.s0_clean_daily_anomaly_characteristics]
+name = "Clean: Daily-return anomaly characteristics"
+description = "Monthly characteristics computed from daily returns (betas, volatility, liquidity)."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit anomaly_caches:daily (src/build_anomaly_caches.py (build_daily_cache))"
+tags = ["Data", "Clean", "CRSP"]
+path = "./_output/catalog_clean_daily_anomaly_characteristics.parquet"
+docs = "Monthly characteristics computed from daily returns (betas, volatility, liquidity). Upstream datasets: `p13:s0_raw_crsp_daily`, `p13:s0_raw_crsp_dsi`, `p13:s0_raw_ff_factors_daily`. Written by doit task `anomaly_caches:daily` (`uv run doit anomaly_caches:daily`, script `src/build_anomaly_caches.py (build_daily_cache)`), file `_data/daily_anomaly_characteristics.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_clean_share_anomaly_characteristics]
+name = "Clean: Share-based anomaly characteristics"
+description = "Monthly characteristics from shares outstanding and listing dates."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit anomaly_caches:shares (src/build_anomaly_caches.py (build_share_cache))"
+tags = ["Data", "Clean", "CRSP"]
+path = "./_output/catalog_clean_share_anomaly_characteristics.parquet"
+docs = "Monthly characteristics from shares outstanding and listing dates. Upstream datasets: `p13:s0_raw_crsp_listing_dates`, `p13:s0_raw_crsp_monthly_shares`. Written by doit task `anomaly_caches:shares` (`uv run doit anomaly_caches:shares`, script `src/build_anomaly_caches.py (build_share_cache)`), file `_data/share_anomaly_characteristics.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_clean_industry_anomaly_characteristics]
+name = "Clean: Industry anomaly characteristics"
+description = "Monthly industry-based characteristics (industry momentum, industry reversals)."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit anomaly_caches:industry (src/build_anomaly_caches.py (build_industry_cache))"
+tags = ["Data", "Clean", "CRSP"]
+path = "./_output/catalog_clean_industry_anomaly_characteristics.parquet"
+docs = "Monthly industry-based characteristics (industry momentum, industry reversals). Upstream datasets: `p13:s0_raw_crsp_daily`, `p13:s0_raw_siccodes49`, `p13:s0_clean_daily_anomaly_characteristics`. Written by doit task `anomaly_caches:industry` (`uv run doit anomaly_caches:industry`, script `src/build_anomaly_caches.py (build_industry_cache)`), file `_data/industry_anomaly_characteristics.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_clean_short_interest_characteristic]
+name = "Clean: Short-interest characteristic"
+description = "Monthly short interest scaled by shares outstanding, lagged one month."
+sources = ["Compustat"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit anomaly_caches:short_interest (src/build_anomaly_caches.py (build_short_interest))"
+tags = ["Data", "Clean", "Compustat"]
+path = "./_output/catalog_clean_short_interest_characteristic.parquet"
+docs = "Monthly short interest scaled by shares outstanding, lagged one month. Upstream datasets: `p13:s0_raw_crsp_monthly_shares`, `p13:s0_raw_compustat_short_interest`. Written by doit task `anomaly_caches:short_interest` (`uv run doit anomaly_caches:short_interest`, script `src/build_anomaly_caches.py (build_short_interest)`), file `_data/short_interest_characteristic.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_clean_anomaly50_characteristics]
+name = "Clean: Characteristics of the 50 anomalies"
+description = "One row per stock and date with the 50 anomaly characteristics."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit anomaly50_characteristics (src/build_anomaly_caches.py (build_full_cache))"
+tags = ["Data", "Clean", "CRSP"]
+path = "./_output/catalog_clean_anomaly50_characteristics.parquet"
+docs = "One row per stock and date with the 50 anomaly characteristics. Upstream datasets: `p13:s0_raw_crsp_comp_link`, `p13:s0_raw_crsp_daily`, `p13:s0_raw_compustat_annual_anomalies`, `p13:s0_raw_compustat_quarterly_anomalies`, `p13:s0_clean_daily_anomaly_characteristics`, `p13:s0_clean_industry_anomaly_characteristics`, `p13:s0_clean_share_anomaly_characteristics`, `p13:s0_clean_short_interest_characteristic`. Written by doit task `anomaly50_characteristics` (`uv run doit anomaly50_characteristics`, script `src/build_anomaly_caches.py (build_full_cache)`), file `_data/anomaly50_characteristics.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_clean_anomaly50_market_cap]
+name = "Clean: Market capitalization for portfolio weights"
+description = "Prior-day market capitalization of each stock, used for the value weights."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit anomaly50_characteristics (src/build_anomaly_caches.py (build_full_cache))"
+tags = ["Data", "Clean", "CRSP"]
+path = "./_output/catalog_clean_anomaly50_market_cap.parquet"
+docs = "Prior-day market capitalization of each stock, used for the value weights. Upstream datasets: `p13:s0_raw_crsp_comp_link`, `p13:s0_raw_crsp_daily`, `p13:s0_raw_compustat_annual_anomalies`, `p13:s0_raw_compustat_quarterly_anomalies`, `p13:s0_clean_daily_anomaly_characteristics`, `p13:s0_clean_industry_anomaly_characteristics`, `p13:s0_clean_share_anomaly_characteristics`, `p13:s0_clean_short_interest_characteristic`. Written by doit task `anomaly50_characteristics` (`uv run doit anomaly50_characteristics`, script `src/build_anomaly_caches.py (build_full_cache)`), file `_data/anomaly50_market_cap.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_portfolio_anom50inter]
+name = "Portfolios: Own build: 1,375 anomaly and interaction portfolios, daily"
+description = "Daily returns of the 50 anomalies plus squares and interactions (Table 3a, row 3 of Table 4)."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit table3_portfolios:a (src/build_table3_inputs.py, src/build_portfolios.py)"
+tags = ["Data", "Portfolios", "CRSP"]
+path = "./_output/catalog_portfolio_anom50inter.parquet"
+docs = "Daily returns of the 50 anomalies plus squares and interactions (Table 3a, row 3 of Table 4). Upstream datasets: `p13:s0_raw_crsp_daily`, `p13:s0_raw_ff_factors_daily`, `p13:s0_clean_anomaly50_characteristics`, `p13:s0_clean_anomaly50_market_cap`. Written by doit task `table3_portfolios:a` (`uv run doit table3_portfolios:a`, script `src/build_table3_inputs.py, src/build_portfolios.py`), file `_data/returns_anom50inter_own_daily.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_portfolio_wfr80inter]
+name = "Portfolios: Own build: financial-ratio interaction portfolios, daily"
+description = "Daily returns of the financial-ratio portfolios with interactions (Table 3b)."
+sources = ["WRDS Financial Ratios"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit table3_portfolios:b (src/build_table3_inputs.py, src/build_portfolios.py)"
+tags = ["Data", "Portfolios", "WRDS Financial Ratios"]
+path = "./_output/catalog_portfolio_wfr80inter.parquet"
+docs = "Daily returns of the financial-ratio portfolios with interactions (Table 3b). Upstream datasets: `p13:s0_raw_crsp_daily`, `p13:s0_raw_ff_factors_daily`, `p13:s0_raw_wfr`. Written by doit task `table3_portfolios:b` (`uv run doit table3_portfolios:b`, script `src/build_table3_inputs.py, src/build_portfolios.py`), file `_data/returns_wfr80inter_own_daily.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_portfolio_anom50]
+name = "Portfolios: Own build: 50 anomaly portfolios, daily"
+description = "The base 50 anomaly portfolios, extracted from the 1,375; used by the update, the extension and the validation."
+sources = ["CRSP"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit extract_base_portfolios:anom50 (src/extract_base_portfolios.py)"
+tags = ["Data", "Portfolios", "CRSP"]
+path = "./_output/catalog_portfolio_anom50.parquet"
+docs = "The base 50 anomaly portfolios, extracted from the 1,375; used by the update, the extension and the validation. Upstream datasets: `p13:s0_portfolio_anom50inter`. Written by doit task `extract_base_portfolios:anom50` (`uv run doit extract_base_portfolios:anom50`, script `src/extract_base_portfolios.py`), file `_data/returns_anom50_own_daily.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+[dataframes.s0_portfolio_wfr80]
+name = "Portfolios: Own build: financial-ratio portfolios, daily"
+description = "The base financial-ratio portfolios, extracted from the interaction set (row 2 of Table 4)."
+sources = ["WRDS Financial Ratios"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+access_types = ["Subscription"]
+license = "WRDS subscription (licensed)"
+restrictions = "Built by this project from licensed WRDS data. Because it can be traced back to CRSP and Compustat records, it is not published; this page lists the schema only."
+pull_method = "uv run doit extract_base_portfolios:wfr80 (src/extract_base_portfolios.py)"
+tags = ["Data", "Portfolios", "WRDS Financial Ratios"]
+path = "./_output/catalog_portfolio_wfr80.parquet"
+docs = "The base financial-ratio portfolios, extracted from the interaction set (row 2 of Table 4). Upstream datasets: `p13:s0_portfolio_wfr80inter`. Written by doit task `extract_base_portfolios:wfr80` (`uv run doit extract_base_portfolios:wfr80`, script `src/extract_base_portfolios.py`), file `_data/returns_wfr80_own_daily.parquet`. The registered file is a data dictionary (column names and types) with no values, so that no licensed record is published. Row counts and the date range are in `p13:s0_data_inventory`."
+
+# END GENERATED DATA REGISTRATIONS
+
+[dataframes.s2_replication_table_1a]
+name = "Replication: Table 1(a)"
 description = "The paper's eleven largest SDF coefficients (b, |t|) next to our estimates on the authors' posted daily portfolios, with the pre-set tolerance check per row."
-sources = ["Kozak, Nagel, and Santosh (2020) posted data (github.com/serhiykozak/SCS)", "Kozak, Nagel, and Santosh (2020), Table 1(a)"]
+sources = ["Authors' posted portfolios"]
 providers = ["Serhiy Kozak (GitHub)", "Journal of Financial Economics"]
 provider_links = ["https://github.com/serhiykozak/SCS", "https://doi.org/10.1016/j.jfineco.2019.06.008"]
-access_types = ["Public", "Public"]
+access_types = ["Public"]
 pull_method = "HTTPS download (src/pull_kozak_data.py); estimate in src/report_table_1a.py"
 tags = ["Replication", "Table 1"]
+license = "Public inputs; aggregate results of this project"
+restrictions = "None: the table holds statistics computed from the authors' public data."
 path = "./_output/table_1a_replication.parquet"
-docs = "Built by `doit replication_table_1a` from `managed_portfolios_anom_d_50.csv`. Columns: paper_label, portfolio, coefficient_paper, coefficient_estimated, coefficient_abs_error, abs_t_paper, abs_t_estimated, abs_t_error, within_tolerance (REFERENCE tolerances in src/replication_tolerances.py, fixed before any result)."
+docs = "Built by `doit replication_table_1a` from `managed_portfolios_anom_d_50.csv`. Columns: paper_label, portfolio, coefficient_paper, coefficient_estimated, coefficient_abs_error, abs_t_paper, abs_t_estimated, abs_t_error, within_tolerance (REFERENCE tolerances in src/replication_tolerances.py, fixed before any result). Lineage: written by doit task `replication_table_1a` from `p13:s0_raw_kozak_anomalies_daily` (see the Data Lineage page)."
 
-[dataframes.table_3a_comparison]
-docs = "Compares estimated and published SDF coefficients for 1,375 independently constructed anomaly portfolios, including nonlinear terms and interactions."
-name = "Table 3(a): Anomaly interactions"
-description = "Comparison of estimated and published SDF coefficients using 1,375 independently constructed portfolios."
-sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+[dataframes.s2_replication_table_3a]
+docs = "Compares estimated and published SDF coefficients for 1,375 independently constructed anomaly portfolios, including nonlinear terms and interactions. Lineage: written by doit task `replication_table_3:a` from `p13:s0_portfolio_anom50inter` (see the Data Lineage page)."
+name = "Replication: Table 3(a)"
+description = "Partial replication: estimated versus published SDF coefficients on our own build of the 1,375 anomaly and interaction portfolios, with the pre-set top-factor overlap check (this panel misses its tolerance)."
+sources = ["CRSP", "Compustat", "Authors' posted portfolios"]
 providers = ["WRDS", "Journal of Financial Economics"]
-access_types = ["Subscription", "Public"]
+access_types = ["Subscription", "Subscription", "Public"]
 tags = ["Replication", "Table 3"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
+pull_method = "uv run doit replication_table_3:a"
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
 path = "./_output/table_3a_comparison.parquet"
 
-[dataframes.table_3b_comparison]
-docs = "Compares estimated and published SDF coefficients for 3,400 portfolios constructed from 80 financial characteristics."
-name = "Table 3(b): Financial ratio interactions"
-description = "Comparison using 3,400 portfolios constructed from financial ratios and lagged returns."
-sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+[dataframes.s2_replication_table_3b]
+docs = "Compares estimated and published SDF coefficients for 3,400 portfolios constructed from 80 financial characteristics. Lineage: written by doit task `replication_table_3:b` from `p13:s0_portfolio_wfr80inter` (see the Data Lineage page)."
+name = "Replication: Table 3(b)"
+description = "Partial replication: estimated versus published SDF coefficients on our own build of 3,400 portfolios from financial ratios and lagged returns, with the pre-set top-factor overlap check (this panel meets its tolerance)."
+sources = ["WRDS Financial Ratios", "CRSP", "Authors' posted portfolios"]
 providers = ["WRDS", "Journal of Financial Economics"]
-access_types = ["Subscription", "Public"]
+access_types = ["Subscription", "Subscription", "Public"]
 tags = ["Replication", "Table 3"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
+pull_method = "uv run doit replication_table_3:b"
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
 path = "./_output/table_3b_comparison.parquet"
 
-[dataframes.table_4_wfr80]
-docs = "Reports annualized out-of-sample alpha and standard errors for the 80 financial ratio portfolios across the four benchmark models."
-name = "Table 4: WFR portfolios"
-description = "Out-of-sample alpha and standard error comparisons for 80 WFR portfolios."
-sources = ["WRDS Financial Ratios", "CRSP", "Kozak et al. (2020)"]
+[dataframes.s2_replication_table_4_row2_wfr]
+docs = "Reports annualized out-of-sample alpha and standard errors for the 80 financial ratio portfolios across the four benchmark models. Lineage: written by doit task `replication_table_4_own:wfr80` from `p13:s0_portfolio_wfr80` (see the Data Lineage page)."
+name = "Replication: Table 4, WFR row"
+description = "Annualized out-of-sample alpha and standard error against four benchmarks, paper versus ours, on our own build of the 80 financial-ratio portfolios."
+sources = ["WRDS Financial Ratios", "CRSP", "Authors' posted portfolios"]
 providers = ["WRDS", "Journal of Financial Economics"]
-access_types = ["Subscription", "Public"]
+access_types = ["Subscription", "Subscription", "Public"]
 tags = ["Replication", "Table 4"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
+pull_method = "uv run doit replication_table_4_own:wfr80"
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
 path = "./_output/table_4_wfr80.parquet"
 
-[dataframes.table_4_anom50inter]
-docs = "Reports annualized out-of-sample alpha and standard errors for the 1,375 anomaly portfolios across the four benchmark models."
-name = "Table 4: Anomaly interactions"
-description = "Out-of-sample alpha and standard error comparisons for 1,375 anomaly interaction portfolios."
-sources = ["CRSP", "Compustat", "Kozak et al. (2020)"]
+[dataframes.s2_replication_table_4_row3_interactions]
+docs = "Reports annualized out-of-sample alpha and standard errors for the 1,375 anomaly portfolios across the four benchmark models. Lineage: written by doit task `replication_table_4_own:anom50inter` from `p13:s0_portfolio_anom50inter` (see the Data Lineage page)."
+name = "Replication: Table 4, interaction row"
+description = "Annualized out-of-sample alpha and standard error against four benchmarks, paper versus ours, on our own build of the 1,375 anomaly interaction portfolios (the FF 6-factor cell misses its tolerance)."
+sources = ["CRSP", "Compustat", "Authors' posted portfolios"]
 providers = ["WRDS", "Journal of Financial Economics"]
-access_types = ["Subscription", "Public"]
+access_types = ["Subscription", "Subscription", "Public"]
 tags = ["Replication", "Table 4"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
+pull_method = "uv run doit replication_table_4_own:anom50inter"
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
 path = "./_output/table_4_anom50inter.parquet"
 
-[dataframes]
 
-
-[charts]
-
-
-[dataframes.extension_metrics]
-name = "Extension: out-of-sample metrics by arm and window"
+[dataframes.s4_extension_metrics]
+name = "Extension: results by window"
 description = "Out-of-sample cross-sectional R^2 and annualized Sharpe ratio of the SDF portfolio for the rolling, fixed-kappa and fixed-gamma arms in the COVID-19 (2020-2021), pre-COVID (2015-2019) and post-COVID (2022-2025) windows."
-sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)"]
+sources = ["CRSP", "Compustat", "Fama-French factors"]
 providers = ["Wharton Research Data Services"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
-access_types = ["Subscription"]
+access_types = ["Subscription", "Subscription", "Subscription"]
 pull_method = "WRDS pulls (src/pull_*.py) -> own-build returns table (src/own_build.py) -> src/extension_outputs.py"
 tags = ["Extension", "Walk-forward", "COVID-19"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
 path = "./_output/extension_metrics.parquet"
-docs = "Built by `doit extension_outputs` from the own-build returns table (all 50 anomalies, issue #61). Design frozen in src/extension_spec.py before any result. Columns: window, arm, n_days, oos_r2, oos_sharpe."
+docs = "Built by `doit extension_outputs` from the own-build returns table (all 50 anomalies, issue #61). Design frozen in src/extension_spec.py before any result. Columns: window, arm, n_days, oos_r2, oos_sharpe. Lineage: written by doit task `extension_outputs` from `p13:s0_portfolio_anom50` (see the Data Lineage page)."
 
-[dataframes.extension_kappa_path]
-name = "Extension: kappa chosen each month"
+[dataframes.s4_extension_kappa_path]
+name = "Extension: monthly kappa (data)"
 description = "For each monthly re-estimation block: the start date, training and test row counts, and the kappa and gamma used by each arm."
-sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)"]
+sources = ["CRSP", "Compustat", "Fama-French factors"]
 providers = ["Wharton Research Data Services"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
-access_types = ["Subscription"]
+access_types = ["Subscription", "Subscription", "Subscription"]
 pull_method = "src/extension_outputs.py (walk_forward.py engine)"
 tags = ["Extension", "Walk-forward"]
 date_col = "start"
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
 path = "./_output/extension_kappa_path.parquet"
-docs = "Built by `doit extension_outputs`. The rolling arm re-chooses kappa by 3-fold contiguous cross-validation on data before each month; the fixed arm uses the kappa chosen on data through 2014-12-31."
+docs = "Built by `doit extension_outputs`. The rolling arm re-chooses kappa by 3-fold contiguous cross-validation on data before each month; the fixed arm uses the kappa chosen on data through 2014-12-31. Lineage: written by doit task `extension_outputs` from `p13:s0_portfolio_anom50` (see the Data Lineage page)."
 
-[charts.extension_kappa_path]
-name = "Kappa chosen each month: rolling vs fixed"
+[charts.s4_extension_kappa_path]
+name = "Extension: monthly kappa (chart)"
 description = "The rolling arm's cross-validated kappa each month against the fixed kappa and the kappa implied by a fixed gamma, with the COVID-19 window shaded."
-dataframe = "extension_kappa_path"
+dataframe = "s4_extension_kappa_path"
+tags = ["Extension", "Walk-forward"]
 path = "./_output/extension_kappa_path.html"
 docs = "Shows how far re-estimation moves the shrinkage choice, and whether it reacts to the COVID-19 crash."
 
-[dataframes.extension_metrics_35]
-name = "Extension sensitivity: the 35 anomalies built before the switch to 50"
+[dataframes.s5_robustness_portfolio_set]
+name = "Robustness: 35-anomaly set"
 description = "The same out-of-sample metrics as extension_metrics, on the 35 anomalies built before the decision of 2026-12-09 to use all 50 (issue #61)."
-sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)"]
+sources = ["CRSP", "Compustat", "Fama-French factors"]
 providers = ["Wharton Research Data Services"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
-access_types = ["Subscription"]
+access_types = ["Subscription", "Subscription", "Subscription"]
 pull_method = "src/extension_outputs.py (build_sensitivity_35), from the 50-anomaly own-build table"
-tags = ["Extension", "Walk-forward", "Sensitivity"]
+tags = ["Robustness", "Extension", "Sensitivity"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
 path = "./_output/extension_metrics_35.parquet"
-docs = "Built by `doit extension_outputs`. The 35 anomalies are the CRSP-only and Compustat-annual characteristics (calc_price_characteristics.IMPLEMENTED + calc_compustat_characteristics.IMPLEMENTED), taken from the 50-anomaly table so that only the portfolio set differs. Columns: window, arm, n_days, oos_r2, oos_sharpe."
+docs = "Built by `doit extension_outputs`. The 35 anomalies are the CRSP-only and Compustat-annual characteristics (calc_price_characteristics.IMPLEMENTED + calc_compustat_characteristics.IMPLEMENTED), taken from the 50-anomaly table so that only the portfolio set differs. Columns: window, arm, n_days, oos_r2, oos_sharpe. Lineage: written by doit task `extension_outputs` from `p13:s0_portfolio_anom50` (see the Data Lineage page)."
 
-[dataframes.extension_robustness]
-name = "Extension robustness: fixed vs rolling kappa under one change at a time"
+[dataframes.s5_robustness_variants]
+name = "Robustness: design variants"
 description = "For each variant (5- and 10-year rolling windows, quarterly and annual re-estimation, only the well-matched anomalies) and window: the rolling arm's out-of-sample R^2 and Sharpe, its differences to the fixed-kappa and fixed-gamma arms, and the pre-registered verdict."
-sources = ["CRSP (WRDS)", "Compustat (WRDS)", "Fama-French daily factors (WRDS)", "Authors' posted portfolios (validation)"]
+sources = ["CRSP", "Compustat", "Fama-French factors", "Authors' posted portfolios"]
 providers = ["Wharton Research Data Services"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
-access_types = ["Subscription"]
+access_types = ["Subscription", "Subscription", "Subscription", "Public"]
 pull_method = "src/extension_robustness.py (walk_forward.py engine), from the 50-anomaly own-build table"
-tags = ["Extension", "Walk-forward", "Robustness"]
+tags = ["Robustness", "Extension", "Walk-forward"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
 path = "./_output/extension_robustness.parquet"
-docs = "Built by `doit extension_robustness`. Variants are listed in the module docstring and were fixed before any variant was run. Principal components were not tried."
+docs = "Built by `doit extension_robustness`. Variants are listed in the module docstring and were fixed before any variant was run. Principal components were not tried. Lineage: written by doit task `extension_robustness` from `p13:s0_portfolio_anom50` (see the Data Lineage page)."
 
-[dataframes.anomaly50_validation]
-docs = "Compares independently constructed anomaly returns with the authors' posted returns using daily correlations and annualized mean returns."
-name = "Validation of 50 anomaly portfolios"
-description = "Daily return correlations and annualized mean return comparisons against the authors' posted portfolios."
-sources = ["CRSP", "Compustat", "Authors' posted returns"]
+[dataframes.s1_validation_anomaly50]
+docs = "Compares independently constructed anomaly returns with the authors' posted returns using daily correlations and annualized mean returns. Lineage: written by doit task `validate_anomaly50` from `p13:s0_portfolio_anom50`, `p13:s0_raw_kozak_anomalies_daily` (see the Data Lineage page)."
+name = "Validation: 50 anomalies vs posted"
+description = "Per-anomaly daily return correlation and annualized mean return of our rebuilt portfolios against the authors' posted ones. Eleven anomalies fall below 0.90; they are reported as known gaps."
+sources = ["CRSP", "Compustat", "Authors' posted portfolios"]
 providers = ["WRDS", "Serhiy Kozak (GitHub)"]
-access_types = ["Subscription", "Public"]
-tags = ["Validation", "Anomalies"]
+access_types = ["Subscription", "Subscription", "Public"]
+tags = ["Validation", "Anomalies", "Own build"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
+pull_method = "uv run doit validate_anomaly50"
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
 path = "./_output/anomaly50_validation.parquet"
 
-[dataframes.ff25_l2_path]
-name = "FF25 L² model selection"
-description = "In-sample and cross-validated R², with OOS standard errors, by kappa."
-sources = ["Daily Fama–French 25 size/book-to-market portfolios and Fama–French three factors"]
+[dataframes.s2_replication_fig2a_data]
+name = "Replication: Figure 2a data"
+description = "Data behind Figure 2a: in-sample and cross-validated R² with out-of-sample standard errors, by kappa, on the authors' Fama-French 25 portfolios."
+sources = ["Authors' posted portfolios"]
+access_types = ["Public"]
 providers = ["Kozak, Nagel, and Santosh replication archive"]
 provider_links = ["https://github.com/serhiykozak/SCS/tree/master/Data"]
+tags = ["Replication", "Figure 2"]
+license = "Public inputs; aggregate results of this project"
+restrictions = "None: the table holds statistics computed from the authors' public data."
+pull_method = "uv run doit ff25_warmup"
 path = "./_output/fig2a_l2_model_selection.parquet"
-docs = "One row per kappa. The columns are kappa, in-sample R² (is_r2), out-of-sample R² (oos_r2), and the standard error of the fold average (oos_r2_se)."
+docs = "One row per kappa. The columns are kappa, in-sample R² (is_r2), out-of-sample R² (oos_r2), and the standard error of the fold average (oos_r2_se). Lineage: written by doit task `ff25_warmup` from `p13:s0_raw_kozak_ff25_daily`, `p13:s0_raw_kozak_ff_factors_daily` (see the Data Lineage page)."
 
-[dataframes.ff25_sparsity]
-name = "FF25 sparsity and SMB/HML benchmark"
-description = "Best OOS R², its standard error, and selected kappa by factor count and basis. ff_r2 records the benchmark at two factors."
-sources = ["Daily Fama–French 25 size/book-to-market portfolios and Fama–French three factors"]
+[dataframes.s2_replication_fig2b_data]
+name = "Replication: Figure 2b data"
+description = "Data behind Figure 2b: best out-of-sample R², its standard error and the selected kappa by factor count and basis; ff_r2 is the SMB/HML benchmark at two factors."
+sources = ["Authors' posted portfolios"]
+access_types = ["Public"]
 providers = ["Kozak, Nagel, and Santosh replication archive"]
 provider_links = ["https://github.com/serhiykozak/SCS/tree/master/Data"]
+tags = ["Replication", "Figure 2"]
+license = "Public inputs; aggregate results of this project"
+restrictions = "None: the table holds statistics computed from the authors' public data."
+pull_method = "uv run doit ff25_warmup"
 path = "./_output/fig2b_sparsity.parquet"
-docs = "One row per factor count. The raw and pc prefixes identify the portfolio and principal-component models. Each reports R², its standard error, and the kappa that maximizes cross-validated R². The SMB/HML score appears in ff_r2 at two factors."
+docs = "One row per factor count. The raw and pc prefixes identify the portfolio and principal-component models. Each reports R², its standard error, and the kappa that maximizes cross-validated R². The SMB/HML score appears in ff_r2 at two factors. Lineage: written by doit task `ff25_warmup` from `p13:s0_raw_kozak_ff25_daily`, `p13:s0_raw_kozak_ff_factors_daily` (see the Data Lineage page)."
 
-[charts.ff25_l2_model_selection]
-name = "Figure 2a. FF25 L² model selection"
+[charts.s2_replication_fig2a]
+name = "Replication: Figure 2a"
 description = "In-sample and out-of-sample cross-sectional R² across the L² shrinkage path."
-dataframe = "ff25_l2_path"
+dataframe = "s2_replication_fig2a_data"
+tags = ["Replication", "Figure 2"]
 path = "./_output/fig2a_l2_model_selection.html"
 docs = "The solid curve is the average test-block R² from three contiguous folds. The dashed curve gives training-block fit and the dotted bounds are one standard error from the test-block average."
 
-[charts.ff25_sparsity]
-name = "Figure 2b. FF25 sparsity"
+[charts.s2_replication_fig2b]
+name = "Replication: Figure 2b"
 description = "Out-of-sample R² by factor count for portfolios and principal components, with the SMB/HML benchmark."
-dataframe = "ff25_sparsity"
+dataframe = "s2_replication_fig2b_data"
+tags = ["Replication", "Figure 2"]
 path = "./_output/fig2b_sparsity.html"
 docs = "The dotted curves show the one-standard-error lower bounds. The black cross uses market-neutral SMB and HML to price the same FF25 portfolios."
 
-[dataframes.update_table_3a]
-name = "Update: Table 3(a) through 2025"
+[dataframes.s3_update_table_3a]
+name = "Update: Table 3(a)"
 description = "The PC-based SDF on the own-build anomaly-interaction portfolios, estimated on the paper's sample and on the sample extended through 2025: days, portfolios, cross-validated kappa and R^2, the 11 largest PCs by |t|, and their overlap."
-sources = ["CRSP (WRDS)", "Compustat (WRDS)"]
+sources = ["CRSP", "Compustat"]
 providers = ["Wharton Research Data Services"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
-access_types = ["Subscription"]
+access_types = ["Subscription", "Subscription"]
 pull_method = "src/update_table_3_and_path.py (table3 a), from the anom50inter own-build returns table"
 tags = ["Update", "Table 3"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
 path = "./_output/update_table_3a.parquet"
-docs = "Built by `doit update_table_3_and_path:table3a` with the replication's settings (table_3.estimate_table_3, two-fold CV), ending once in 2017 and once at END_DATE (issue #16)."
+docs = "Built by `doit update_table_3_and_path:table3a` with the replication's settings (table_3.estimate_table_3, two-fold CV), ending once in 2017 and once at END_DATE (issue #16). Lineage: written by doit task `update_table_3_and_path:table3a` from `p13:s0_portfolio_anom50inter` (see the Data Lineage page)."
 
-[dataframes.update_table_3b]
-name = "Update: Table 3(b) through 2025"
+[dataframes.s3_update_table_3b]
+name = "Update: Table 3(b)"
 description = "The same comparison for the own-build financial-ratio-interaction portfolios."
-sources = ["WRDS Financial Ratios", "CRSP (WRDS)"]
+sources = ["WRDS Financial Ratios", "CRSP"]
 providers = ["Wharton Research Data Services"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
-access_types = ["Subscription"]
+access_types = ["Subscription", "Subscription"]
 pull_method = "src/update_table_3_and_path.py (table3 b), from the wfr80inter own-build returns table"
 tags = ["Update", "Table 3"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
 path = "./_output/update_table_3b.parquet"
-docs = "Built by `doit update_table_3_and_path:table3b`. The ratio data start in 1970, so both samples start then (issue #16)."
+docs = "Built by `doit update_table_3_and_path:table3b`. The ratio data start in 1970, so both samples start then (issue #16). Lineage: written by doit task `update_table_3_and_path:table3b` from `p13:s0_portfolio_wfr80inter` (see the Data Lineage page)."
 
-[dataframes.update_shrinkage_path]
-name = "Update: shrinkage path through 2025"
+[dataframes.s3_update_shrinkage_path]
+name = "Update: shrinkage path"
 description = "Figures 4a and 4b summarized on the 50 own-build anomaly portfolios, for 1973-2017 and 1973 through 2025: cross-validated kappa, peak OOS R^2 of L2 and of level shrinkage, and the share of the maximal OOS R^2 reached with 2 PCs, 10 PCs and 10 raw portfolios."
-sources = ["CRSP (WRDS)", "Compustat (WRDS)"]
+sources = ["CRSP", "Compustat"]
 providers = ["Wharton Research Data Services"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
-access_types = ["Subscription"]
+access_types = ["Subscription", "Subscription"]
 pull_method = "src/update_table_3_and_path.py (path), from the anom50 own-build returns table"
-tags = ["Update", "Shrinkage path"]
+tags = ["Update", "Shrinkage path", "Figure 4"]
+license = "Aggregate results of this project; contains no WRDS records"
+restrictions = "The table holds aggregate statistics (coefficients, correlations, alphas), not CRSP or Compustat records, so it can be published."
 path = "./_output/update_shrinkage_path.parquet"
-docs = "Built by `doit update_table_3_and_path:path` with replicate_table_1.run_replication (issue #16). The figures for the longer sample are written as update_fig*.png."
+docs = "Built by `doit update_table_3_and_path:path` with replicate_table_1.run_replication (issue #16). The figures for the longer sample are written as update_fig*.png. Lineage: written by doit task `update_table_3_and_path:path` from `p13:s0_portfolio_anom50` (see the Data Lineage page)."

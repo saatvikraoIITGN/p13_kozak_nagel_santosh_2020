@@ -175,8 +175,8 @@ def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION, gaps=None, title="
         "month; the fixed arm holds the $\\kappa$ chosen on data through "
         f"{spec.baseline_train_end:%Y}. Under the pre-registered rule (rolling must be better on both metrics), "
         f"{win_text}. In the COVID-19 window the rolling arm's $R^2$ is "
-        f"{'higher' if covid['r2_diff'] > 0 else 'lower'} by {abs(covid['r2_diff']):.2f} and its Sharpe ratio "
-        f"{'higher' if covid['sharpe_diff'] > 0 else 'lower'} by {abs(covid['sharpe_diff']):.2f}. The last two "
+        f"{'higher' if covid['r2_diff'] > 0 else 'lower'} by {abs(covid['r2_diff']):.3f} and its Sharpe ratio "
+        f"{'higher' if covid['sharpe_diff'] > 0 else 'lower'} by {abs(covid['sharpe_diff']):.3f}. The last two "
         "columns give the 5th to 95th percentile of the rolling-minus-fixed difference across block-bootstrap "
         "draws: a range that includes zero means the gap could be noise. "
         + _gap_text(gaps or {})
@@ -196,10 +196,10 @@ def metrics_tex(metrics, verdicts, bootstrap, spec=EXTENSION, gaps=None, title="
             label = f"{WINDOW_LABELS[window]} ({_year_range(spec, window)})" if first else ""
             verdict = main.loc[window, "verdict"] if first else ""
             b = boot.loc[window]
-            r2_range = f"{b['r2_diff_p05']:.2f} to {b['r2_diff_p95']:.2f}" if first else ""
-            sr_range = f"{b['sharpe_diff_p05']:.2f} to {b['sharpe_diff_p95']:.2f}" if first else ""
+            r2_range = f"{b['r2_diff_p05']:.3f} to {b['r2_diff_p95']:.3f}" if first else ""
+            sr_range = f"{b['sharpe_diff_p05']:.3f} to {b['sharpe_diff_p95']:.3f}" if first else ""
             lines.append(
-                f"{label} & {ARM_LABELS[arm]} & {group.loc[arm, 'oos_r2']:.2f} & {group.loc[arm, 'oos_sharpe']:.2f} & "
+                f"{label} & {ARM_LABELS[arm]} & {group.loc[arm, 'oos_r2']:.3f} & {group.loc[arm, 'oos_sharpe']:.3f} & "
                 f"{verdict} & {r2_range} & {sr_range} \\\\"
             )
         lines.append("\\addlinespace")
@@ -241,7 +241,7 @@ def summary_text(metrics, verdicts, bootstrap, path, spec=EXTENSION, gaps=None):
         noise = (b["r2_diff_p05"] < 0 < b["r2_diff_p95"]) and (b["sharpe_diff_p05"] < 0 < b["sharpe_diff_p95"])
         parts.append(
             f"In the {WINDOW_LABELS[window]} window ({_year_range(spec, window).replace('--', '-')}) the verdict is "
-            f"\"{v['verdict']}\": rolling minus fixed is {v['r2_diff']:+.2f} in R$^2$ and {v['sharpe_diff']:+.2f} in "
+            f"\"{v['verdict']}\": rolling minus fixed is {v['r2_diff']:+.3f} in R$^2$ and {v['sharpe_diff']:+.3f} in "
             f"Sharpe ratio{'; the bootstrap ranges of both differences include zero' if noise else ''}."
         )
     same = all(main.loc[w, "verdict"] == robust.loc[w, "verdict"] for w in main.index)

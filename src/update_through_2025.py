@@ -1,8 +1,8 @@
 """The update: re-estimate the paper's results with data through 2025.
 
-Uses the own-build returns table (``own_build.py``; the 35 portfolios built so far,
-not the authors' 50) and the daily Fama-French five factors from WRDS, because the
-authors' posted data end in 2017. Two exhibits:
+Uses the own-build returns table (all 50 anomaly portfolios, built from CRSP and Compustat
+and written by ``extract_base_portfolios:anom50``; not the authors' data) and the daily
+Fama-French five factors from WRDS, because the authors' posted data end in 2017. Two exhibits:
 
 - **Table 4, extended.** The estimation sample is unchanged (data through 2004), and
   the withheld sample is split into the paper's 2005-2017 window, the years after it
@@ -138,7 +138,7 @@ def update_table_4_tex(t4_table):
     paper = TABLE_4["50 anomaly portfolios"]
     paper_text = ", ".join(f"{paper[b][0]:.2f}" for b in benchmarks)
     caption = (
-        "Update of Table 4 on the own-build portfolios (35 of the 50 anomalies, not the authors' data): annualized "
+        "Update of Table 4 on the own-build portfolios (all 50 anomalies, not the authors' data): annualized "
         "out-of-sample alpha (\\%, standard error in parentheses) of the MVE portfolio, with all estimation on data "
         "through 2004, over the paper's withheld window, the years after it, and both together. The paper's own "
         f"2005--2017 row for the 50 anomalies is {paper_text} (CAPM, FF 6-factor, characteristic-sparse, PC-sparse)."

@@ -199,3 +199,38 @@ def test_table_4_own_contract_with_table_4_module():
     table_4 = pytest.importorskip("table_4", reason="src/table_4.py is provided by PR #63")
     for name in ("table_4_row", "load_french_factors", "compare_table_4_row"):
         assert callable(getattr(table_4, name))
+
+
+# ---- render_table_3 refuses inputs that could misalign silently --------------------------------
+
+def _write_table_3_inputs(path, n_paper=3, n_ours=3, ours_t=(3.0, 2.0, 1.0), in_top=(True, True, False)):
+    import pandas as pd
+
+    pd.DataFrame({"pc": [1, 2, 3][:n_paper], "paper_b": [0.1] * n_paper, "paper_abs_t": [3.5, 2.5, 1.5][:n_paper],
+                  "in_top_11": list(in_top)[:n_paper]}).to_csv(path / "table_3a_comparison.csv", index=False)
+    pd.DataFrame({"portfolio": ["PC1", "PC2", "PC9"][:n_ours], "coefficient": [0.1] * n_ours,
+                  "abs_t": list(ours_t)[:n_ours]}).to_csv(path / "table_3a_estimated.csv", index=False)
+    pd.DataFrame({"start": ["1974-02-01"], "end": ["2017-12-31"], "n_portfolios": [1375], "kappa": [0.5],
+                  "overlap": [2], "required_overlap": [6], "overlap_passed": [False],
+                  "magnitude_matches": [2]}).to_csv(path / "table_3a_metadata.csv", index=False)
+
+
+def test_render_table_3_writes_a_table_when_the_inputs_line_up(tmp_path):
+    import table_3
+
+    _write_table_3_inputs(tmp_path)
+    table_3.render_table_3(tmp_path, "a")
+    assert "\\begin{tabular}{rlrrlrr}" in (tmp_path / "table_3a_replication.tex").read_text()
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    (dict(n_ours=2, ours_t=(3.0, 2.0)), "estimated rows"),
+    (dict(ours_t=(1.0, 2.0, 3.0)), "not ranked"),
+    (dict(in_top=(True, False, False)), "in_top_11 disagrees"),
+])
+def test_render_table_3_refuses_misaligned_inputs(tmp_path, kwargs, message):
+    import table_3
+
+    _write_table_3_inputs(tmp_path, **kwargs)
+    with pytest.raises(ValueError, match=message):
+        table_3.render_table_3(tmp_path, "a")

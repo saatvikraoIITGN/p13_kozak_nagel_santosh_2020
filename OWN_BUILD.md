@@ -47,7 +47,7 @@ summary statistics are available in the generated outputs.
 
 Eleven of the 50 portfolios have a daily return correlation below
 0.90 with the authors' posted portfolios (the average over all 50 is
-about 0.90). Values are from `_output/anomaly50_validation.csv`
+about 0.87). Values are from `_output/anomaly50_validation.csv`
 (11,141 common days); means are annualized, in percent.
 
 | Anomaly | Correlation | Our mean | Posted mean | Known limitation |

@@ -49,8 +49,8 @@ def test_outputs_are_written_with_generated_captions_and_text(tmp_path):
     assert body.count("\\\\") == len(metrics)
     # the caption states the COVID-window difference that is in the verdicts
     covid = verdicts[(verdicts["window"] == "covid") & (verdicts["reference"] == "fixed_kappa")].iloc[0]
-    assert f"{abs(covid['r2_diff']):.2f}" in tex
-    assert f"{covid['r2_diff']:+.2f}" in summary and str(len(path)) in summary
+    assert f"{abs(covid['r2_diff']):.3f}" in tex
+    assert f"{covid['r2_diff']:+.3f}" in summary and str(len(path)) in summary
     assert (tmp_path / "extension_summary.txt").read_text().strip() == summary
 
 
