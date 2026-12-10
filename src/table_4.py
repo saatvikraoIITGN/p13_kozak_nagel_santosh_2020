@@ -231,11 +231,12 @@ def table_4_tex(comparison, details):
         for r in missed.itertuples()
     )
     caption = (
-        f"Table 4 replication, first row: annualized out-of-sample alpha (\\%, standard error in "
-        f"parentheses) of the MVE portfolio of the 50 anomaly portfolios in the withheld 2005--2017 "
-        f"sample, with all estimation on data through 2004. {n_ok} of {len(comparison)} cells are "
-        f"within the pre-set tolerance. {miss_text} The rows for the 80 WFR portfolios and the "
-        f"1,375 interactions need data the authors do not post and are not replicated here."
+        f"Authors' posted 50 anomaly portfolios (first row of the paper's Table 4): annualized out-of-sample "
+        f"alpha (\\%) of the MVE portfolio in the withheld 2005--2017 sample, with all estimation on data "
+        f"through 2004. {n_ok} of {len(comparison)} cells are "
+        f"within the pre-set tolerance. {miss_text} The paper's other two rows (80 WFR portfolios and "
+        f"1,375 interactions) use portfolios the authors do not post; they are reported separately, "
+        f"on our own build."
     )
     lines = [
         "\\begin{table}[htbp]", "\\centering", "\\small", f"\\caption{{{caption}}}", "\\label{tab:replication_4}",

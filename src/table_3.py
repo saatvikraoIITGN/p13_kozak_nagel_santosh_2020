@@ -137,6 +137,44 @@ def verdict_sentence(verdict):
     )
 
 
+def render_table_3(output, panel):
+    """Write ``table_3{panel}_replication.tex`` from the saved CSVs (no estimation).
+
+    Reads ``table_3{panel}_comparison.csv`` (the published values), ``_estimated.csv`` (our 11
+    largest components) and ``_metadata.csv`` (sample, kappa, overlap verdict) from ``output``.
+    The published components and ours are shown side by side, ranked by absolute t-statistic.
+    """
+    output = Path(output)
+    stem = f'table_3{panel}'
+    comparison = pd.read_csv(output / f'{stem}_comparison.csv')
+    estimated = pd.read_csv(output / f'{stem}_estimated.csv')
+    meta = pd.read_csv(output / f'{stem}_metadata.csv', parse_dates=['start', 'end']).iloc[0]
+    verdict = dict(overlap=int(meta.overlap), required_overlap=int(meta.required_overlap),
+                   overlap_passed=bool(meta.overlap_passed), magnitude_matches=int(meta.magnitude_matches),
+                   n_published=len(comparison))
+    caption = (
+        f"Partial replication of Table 3({panel}) using "
+        f"{int(meta.n_portfolios):,} managed portfolios from "
+        f"{meta.start:%B %Y} to {meta.end:%B %Y}. "
+        f"The selected shrinkage parameter is {meta.kappa:.3f}. "
+        f"{int(comparison.in_top_11.sum())} of the 11 published "
+        f"top-ranked PC numbers appear among our top 11. "
+        f"{verdict_sentence(verdict)} "
+        "Principal components may differ across independently "
+        "constructed portfolio sets."
+    )
+    lines = ["\\begin{table}[htbp]", "\\centering", "\\small", f"\\caption{{{caption}}}",
+             f"\\label{{tab:table_3{panel}_replication}}", "\\begin{tabular}{rlrrlrr}", "\\toprule",
+             " & \\multicolumn{3}{c}{Paper} & \\multicolumn{3}{c}{Ours} \\\\",
+             "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}",
+             "Rank & PC & $b$ & $|t|$ & PC & $b$ & $|t|$ \\\\", "\\midrule"]
+    for rank, (paper, ours) in enumerate(zip(comparison.itertuples(), estimated.itertuples()), start=1):
+        lines.append(f"{rank} & {paper.pc} & {paper.paper_b:.2f} & {paper.paper_abs_t:.2f} & "
+                     f"{ours.portfolio.removeprefix('PC')} & {ours.coefficient:.2f} & {ours.abs_t:.2f} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}", ""]
+    (output / f'{stem}_replication.tex').write_text("\n".join(lines))
+
+
 def main(panel, path, output):
     """Run the Table 3 estimation and save replication results.
 
@@ -161,26 +199,6 @@ def main(panel, path, output):
     comparison.to_csv(output / f'{stem}_comparison.csv', index=False)
     top = fit.coefficients.head(11)[['portfolio','coefficient','abs_t']]
     top.to_csv(output / f'{stem}_estimated.csv', index=False)
-    caption = (
-        f"Partial replication of Table 3({panel}) using "
-        f"{clean.shape[1] - 1:,} managed portfolios from "
-        f"{clean.index.min():%B %Y} to "
-        f"{clean.index.max():%B %Y}. "
-        f"The selected shrinkage parameter is {fit.kappa:.3f}. "
-        f"{comparison.in_top_11.sum()} of the 11 published "
-        f"top-ranked PC numbers appear among our top 11. "
-        f"{verdict_sentence(verdict)} "
-        "Principal components may differ across independently "
-        "constructed portfolio sets."
-    )
-
-    top.rename(columns={'abs_t': '|t|'}).to_latex(
-        output / f'{stem}_replication.tex',
-        index=False,
-        float_format='%.3f',
-        caption=caption,
-        label=f'tab:table_3{panel}_replication'
-    )
     pd.DataFrame([dict(start=clean.index.min(), end=clean.index.max(), n_obs=len(clean),
                        n_portfolios=clean.shape[1]-1, kappa=fit.kappa,
                        cv_r2=fit.cv.oos_r2[fit.cv.best_index],
@@ -189,6 +207,7 @@ def main(panel, path, output):
                        overlap_passed=verdict['overlap_passed'],
                        magnitude_matches=verdict['magnitude_matches'])]).to_csv(
                            output / f'{stem}_metadata.csv', index=False)
+    render_table_3(output, panel)
     print(top.to_string(index=False))
     print(verdict_sentence(verdict))
     print('Partial replication; PC numbers and signs need not correspond across different inputs.')

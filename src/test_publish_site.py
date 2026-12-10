@@ -29,7 +29,7 @@ def test_copy_site_replaces_old_files_and_adds_the_marker_files(tmp_path):
     assert (site / ps.SOURCE_FILE).read_text().strip() == "abc1234"
 
 
-def test_plain_doit_runs_every_task_except_publish_site():
+def test_plain_doit_runs_every_task_except_publish_site_and_the_optional_pulls():
     cwd = Path.cwd()
     try:
         os.chdir(REPO)
@@ -39,4 +39,5 @@ def test_plain_doit_runs_every_task_except_publish_site():
     tasks = {name[5:] for name, value in dodo.items() if name.startswith("task_") and callable(value)}
     defaults = set(dodo["DOIT_CONFIG"]["default_tasks"])
     assert "publish_site" in tasks and "publish_site" not in defaults
-    assert defaults == tasks - {"publish_site"}
+    assert "pull_optional" in tasks and "pull_optional" not in defaults
+    assert defaults == tasks - {"publish_site", "pull_optional"}

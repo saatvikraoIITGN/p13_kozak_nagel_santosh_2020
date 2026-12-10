@@ -265,3 +265,6 @@ src/z_scratch_pipeline_template.ipynb
 /reports/*.out
 /reports/*.xdv
 /reports/*.synctex.gz
+
+# Copies of _output figures made by src/sync_site_figures.py before the site build
+/docs_src/site/figures/

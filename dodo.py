@@ -111,17 +111,6 @@ def task_config():
 def task_pull():
     """Pull data from external sources"""
     yield {
-        "name": "crsp_stock",
-        "doc": "Pull CRSP stock data from WRDS",
-        "actions": [
-            "python ./src/settings.py",
-            "python ./src/pull_CRSP_stock.py",
-        ],
-        "targets": [DATA_DIR / "CRSP_monthly_stock.parquet"],
-        "file_dep": ["./src/settings.py", "./src/pull_CRSP_stock.py"],
-        "clean": [],
-    }
-    yield {
         "name": "crsp_compustat",
         "doc": "Pull CRSP Compustat data from WRDS",
         "actions": [
@@ -181,6 +170,26 @@ def task_pull():
         ],
         "targets": [DATA_DIR / CRSP_LISTING_FILE, DATA_DIR / CRSP_MONTHLY_SHARES_FILE],
         "file_dep": ["./src/settings.py", "./src/pull_crsp_supplemental.py"],
+        "clean": [],
+    }
+
+
+def task_pull_optional():
+    """Optional pulls (not run by plain `doit`): CRSP monthly stock file and index, Ken French's 49-industry SIC ranges.
+
+    No other task or module reads their outputs: the anomaly characteristics use the
+    daily CRSP files (pull:crsp_daily) and the industry mapping from pull_industry_mapping
+    (Siccodes49.zip). Run them by name: `doit pull_optional` or `doit pull_optional:crsp_stock`.
+    """
+    yield {
+        "name": "crsp_stock",
+        "doc": "Pull CRSP stock data from WRDS",
+        "actions": [
+            "python ./src/settings.py",
+            "python ./src/pull_CRSP_stock.py",
+        ],
+        "targets": [DATA_DIR / "CRSP_monthly_stock.parquet"],
+        "file_dep": ["./src/settings.py", "./src/pull_CRSP_stock.py"],
         "clean": [],
     }
     yield {
@@ -290,6 +299,40 @@ def chartbook_output_files(manifest="./chartbook.toml"):
     return files
 
 
+def task_site_figures():
+    """Copy the figures the website's Results Guide shows from _output into docs_src/site/figures"""
+    from sync_site_figures import SITE_FIGURES, SITE_FIGURES_DIR
+
+    return {
+        "actions": ["python ./src/sync_site_figures.py"],
+        "file_dep": [
+            "./src/sync_site_figures.py",
+            *[OUTPUT_DIR / name for name in SITE_FIGURES],
+        ],
+        "targets": [SITE_FIGURES_DIR / name for name in SITE_FIGURES],
+        "clean": True,
+    }
+
+
+def task_data_catalog():
+    """Write the metadata-only data dictionaries and inventory that register the datasets in ChartBook"""
+    import data_lineage
+
+    producers = sorted({d.task for d in data_lineage.DATASETS})
+    return {
+        "actions": ["python ./src/build_data_catalog.py"],
+        "file_dep": ["./src/build_data_catalog.py", "./src/data_lineage.py"],
+        # reads schemas and one date column of the files these tasks write
+        "task_dep": producers,
+        "targets": [
+            OUTPUT_DIR / "data_inventory.parquet",
+            OUTPUT_DIR / "data_inventory.csv",
+            *[OUTPUT_DIR / d.catalog_name for d in data_lineage.DATASETS if d.registered],
+        ],
+        "clean": True,
+    }
+
+
 def task_build_chartbook_site():
     """Compile Sphinx Docs"""
     notebook_scripts = [
@@ -311,6 +354,8 @@ def task_build_chartbook_site():
         "file_dep": file_dep,
         "task_dep": [
             "run_notebooks",
+            "data_catalog",  # data dictionaries and inventory registered in chartbook.toml (no licensed values)
+            "site_figures",  # the PNG figures embedded in docs_src/site/results_guide.md
             "report_own_results",
             "extension_outputs",  # the extension tables and figure registered in chartbook.toml
             "extension_robustness",  # robustness table registered in chartbook.toml
@@ -579,6 +624,7 @@ def task_compile_latex_docs():
         OUTPUT_DIR / "validation_eligible_stocks.png",
         OUTPUT_DIR / "validation_figure_caption.tex",
         OUTPUT_DIR / "anomaly50_validation.tex",
+        OUTPUT_DIR / "anomaly50_validation_detail.tex",
 
         # FF25 warmup
         *[OUTPUT_DIR / f"{name}.png" for name in FIGURE_NAMES],
@@ -619,12 +665,6 @@ def task_compile_latex_docs():
         OUTPUT_DIR / "extension_metrics_35.tex",
         OUTPUT_DIR / "extension_robustness.tex",
         OUTPUT_DIR / "extension_robustness_summary.txt",
-
-        # Published paper tables
-        *[
-            OUTPUT_DIR / f"paper_table_{t}.tex"
-            for t in ("1a", "1b", "3a", "3b", "4")
-        ],
     ]
 
     targets = ["./reports/report.pdf"]
@@ -633,7 +673,7 @@ def task_compile_latex_docs():
         # every task that writes a file the report inputs, so `doit` never
         # compiles the report before its tables and figures exist
         "task_dep": [
-            "paper_tables", "replication_table_1a", "replication_table_1", "replication_table_3",
+            "replication_table_1a", "replication_table_1", "replication_table_3",
             "replication_table_4", "report_own_results", "ff25_warmup", "data_validation",
             "update_through_2025", "update_table_3_and_path", "extension_outputs", "extension_robustness",
         ],
@@ -1074,14 +1114,17 @@ def task_report_own_results():
             OUTPUT_DIR / "table_4_wfr.tex",
             OUTPUT_DIR / "table_4_interactions.tex",
             OUTPUT_DIR / "anomaly50_validation.tex",
+            OUTPUT_DIR / "anomaly50_validation_detail.tex",
         ],
     }
 
 
-# `doit` with no arguments runs every task except publish_site, which pushes to
-# GitHub and must only run when asked for by name (`doit publish_site`).
+# `doit` with no arguments runs every task except two groups that must be asked for by name:
+# publish_site (pushes to GitHub: `doit publish_site`) and pull_optional (downloads that no
+# other task uses: `doit pull_optional`).
+OPTIONAL_TASKS = ("publish_site", "pull_optional")
 DOIT_CONFIG["default_tasks"] = [
     name[len("task_") :]
     for name, value in list(globals().items())
-    if name.startswith("task_") and callable(value) and name != "task_publish_site"
+    if name.startswith("task_") and callable(value) and name[len("task_") :] not in OPTIONAL_TASKS
 ]
