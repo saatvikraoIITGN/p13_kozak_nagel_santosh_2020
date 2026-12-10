@@ -140,11 +140,13 @@ uv run doit anomaly50_characteristics    # 50 anomaly characteristics
 uv run doit table3_portfolios            # interaction portfolios (Table 3)
 uv run doit validate_anomaly50 data_validation
 uv run doit replication_table_1 replication_table_1a replication_table_3 \
-            replication_table_4 replication_table_4_own paper_tables ff25_warmup
+            replication_table_4 replication_table_4_own ff25_warmup
 uv run doit update_through_2025 update_table_3_and_path
 uv run doit extension_outputs extension_robustness
+uv run doit report_prose                 # the report's result-dependent sentences, from the saved outputs
 uv run doit run_notebooks report_own_results data_catalog
 uv run doit compile_latex_docs           # reports/report.pdf
+# optional, not needed by the report: uv run doit paper_tables  (the paper's published values alone)
 uv run doit build_chartbook_site         # docs/index.html
 uv run doit run_pytest                   # or: uv run pytest
 ```
@@ -166,7 +168,7 @@ need them. Run them by name if you want the files: `uv run doit pull_optional`.
 
 ```bash
 uv run doit pull:kozak           # authors' posted portfolios + Fama-French files, no credentials
-uv run doit paper_tables ff25_warmup replication_table_1 replication_table_1a \
+uv run doit ff25_warmup replication_table_1 replication_table_1a \
             replication_table_4 run_notebooks
 uv run pytest
 ```
@@ -203,6 +205,10 @@ commands below only re-typeset existing files in `_output/` and do not touch
 # Table 4 and appendix .tex files from the saved CSVs in _output/ without
 # rerunning any estimation or touching _data/:
 uv run python src/render_report_tables.py
+
+# Sentences of the report that depend on results (update and extension), generated from the saved
+# outputs; run it if you changed the outputs, before compiling:
+uv run python src/report_prose.py
 
 # Report -> reports/report.pdf (two latexmk passes, as in dodo.py)
 latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd reports/report.tex

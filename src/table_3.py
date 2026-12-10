@@ -137,6 +137,29 @@ def verdict_sentence(verdict):
     )
 
 
+def check_table_3_inputs(comparison, estimated, stem='table_3'):
+    """Refuse to typeset a comparison whose rows could silently misalign.
+
+    The table pairs the published component of rank k with our component of rank k, row by row, so
+    both lists must have the same length, be ranked by absolute t-statistic, and agree with the
+    ``in_top_11`` flag (which says whether each published PC is among ours).
+    """
+    if len(comparison) != len(estimated):
+        raise ValueError(f"{stem}: {len(comparison)} published rows but {len(estimated)} estimated rows; "
+                         "zip() would silently drop the extra rows")
+    if len(comparison) == 0:
+        raise ValueError(f"{stem}: no rows to typeset")
+    for label, column in (("published", comparison['paper_abs_t']), ("estimated", estimated['abs_t'])):
+        if column.isna().any():
+            raise ValueError(f"{stem}: missing {label} t-statistics")
+        if (column.diff().dropna() > 1e-9).any():
+            raise ValueError(f"{stem}: the {label} rows are not ranked by absolute t-statistic (largest first)")
+    ours = set(estimated['portfolio'])
+    expected = [f"PC{int(pc)}" in ours for pc in comparison['pc']]
+    if expected != [bool(v) for v in comparison['in_top_11']]:
+        raise ValueError(f"{stem}: in_top_11 disagrees with the estimated components; the files do not belong together")
+
+
 def render_table_3(output, panel):
     """Write ``table_3{panel}_replication.tex`` from the saved CSVs (no estimation).
 
@@ -149,6 +172,7 @@ def render_table_3(output, panel):
     comparison = pd.read_csv(output / f'{stem}_comparison.csv')
     estimated = pd.read_csv(output / f'{stem}_estimated.csv')
     meta = pd.read_csv(output / f'{stem}_metadata.csv', parse_dates=['start', 'end']).iloc[0]
+    check_table_3_inputs(comparison, estimated, stem)
     verdict = dict(overlap=int(meta.overlap), required_overlap=int(meta.required_overlap),
                    overlap_passed=bool(meta.overlap_passed), magnitude_matches=int(meta.magnitude_matches),
                    n_published=len(comparison))

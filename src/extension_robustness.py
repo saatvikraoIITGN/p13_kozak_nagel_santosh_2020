@@ -167,7 +167,7 @@ def robustness_tex(results):
         shown = variant
         cells = []
         for ref in ("fixed_kappa", "fixed_gamma"):
-            cells += [f"{row[('r2_diff', ref)]:+.2f}", f"{row[('sharpe_diff', ref)]:+.2f}",
+            cells += [f"{row[('r2_diff', ref)]:+.3f}", f"{row[('sharpe_diff', ref)]:+.3f}",
                       "better" if row[("rolling_better", ref)] else "no"]
         lines.append(f"{name} & {window.replace('_', '-')} & " + " & ".join(cells) + " \\\\")
     lines.append("\\bottomrule")

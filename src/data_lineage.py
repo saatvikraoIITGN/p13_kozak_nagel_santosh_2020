@@ -52,6 +52,7 @@ class Dataset:
     wrds_tables: str = ""
     date_col: str = ""
     registered: bool = True  # False: described here but not a registrable table
+    is_dir: bool = False  # True: `path` is a folder of files (one per year), not a single file
 
     @property
     def key(self) -> str:
@@ -73,7 +74,7 @@ DATASETS: tuple[Dataset, ...] = (
     Dataset("crsp_daily", "raw", "CRSP daily stock file (one file per year)", "_data/CRSP_daily",
             "pull:crsp_daily", "src/pull_CRSP_daily.py", "CRSP", "Subscription",
             "Daily returns, prices, shares and exchange codes of US common stocks, 1960 to 2025.",
-            wrds_tables="crsp.dsf_v2", date_col="date"),
+            wrds_tables="crsp.dsf_v2", date_col="date", is_dir=True),
     Dataset("crsp_dsi", "raw", "CRSP daily market index", "_data/CRSP_dsi.parquet",
             "pull:crsp_daily", "src/pull_CRSP_daily.py", "CRSP", "Subscription",
             "Daily value- and equal-weighted market returns. It ends on 2024-12-31 (issue #39).",
@@ -123,7 +124,7 @@ DATASETS: tuple[Dataset, ...] = (
     Dataset("wfr", "raw", "WRDS Financial Ratios by year", "_data/WFR",
             "pull_wfr_inputs", "src/pull_wfr.py", "WRDS Financial Ratios", "Subscription",
             "Monthly financial ratios by permno, 1970 to 2025 (not the full set of 80: some ratios are absent from the current table).",
-            wrds_tables="wrdsapps_finratio_ccm.firm_ratio_ccm", date_col="public_date"),
+            wrds_tables="wrdsapps_finratio_ccm.firm_ratio_ccm", date_col="public_date", is_dir=True),
     # ---- raw, public -------------------------------------------------------
     Dataset("kozak_anomalies_daily", "raw", "Authors' 50 anomaly portfolios, daily", "_data/kozak/managed_portfolios_anom_d_50.csv",
             "pull:kozak", "src/pull_kozak_data.py", "Authors' posted portfolios", "Public",

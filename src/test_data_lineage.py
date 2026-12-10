@@ -49,6 +49,12 @@ def _dataset_of(path: str):
     return None
 
 
+def test_folder_datasets_are_declared_not_inferred():
+    assert {d.key for d in L.DATASETS if d.is_dir} == {"s0_raw_crsp_daily", "s0_raw_wfr"}
+    for d in L.DATASETS:
+        assert d.is_dir or Path(d.path).suffix, f"{d.key}: a path without a file extension must set is_dir"
+
+
 def test_keys_are_unique_and_upstream_exists_and_comes_first():
     keys = [d.key for d in L.DATASETS]
     assert len(keys) == len(set(keys))
@@ -63,9 +69,9 @@ def test_every_dataset_is_a_target_of_its_task(tasks):
     for d in L.DATASETS:
         assert d.task in tasks, d.task
         targets = {_rel(x) for x in tasks[d.task].get("targets", [])}
-        # a folder of year files (CRSP_daily) is declared through its manifest file, CRSP_daily_manifest.json
-        folder = (REPO / d.path).is_dir() or d.path in {"_data/CRSP_daily"}
-        assert any(t == d.path or (folder and t.startswith(d.path)) for t in targets), (d.key, d.task)
+        # A dataset that is a folder of year files (CRSP_daily, WFR) is declared by `is_dir`, never inferred
+        # from what exists locally. CRSP_daily's task declares its manifest file, not the year files.
+        assert any(t == d.path or (d.is_dir and t.startswith(d.path)) for t in targets), (d.key, d.task)
 
 
 def test_declared_upstream_covers_every_data_file_the_task_reads(tasks):

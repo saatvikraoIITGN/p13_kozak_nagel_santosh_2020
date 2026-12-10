@@ -436,7 +436,12 @@ def task_publish_site():
 
 
 def task_paper_tables():
-    """Typeset the paper's published values as LaTeX tables for the report"""
+    """OPTIONAL: typeset the paper's published values alone as LaTeX tables (paper_table_*.tex).
+
+    The report no longer includes these files: its comparison tables put the paper's values next to
+    ours and are written by the replication tasks, so `compile_latex_docs` does not depend on this
+    task. It stays for readers who want the published values on their own.
+    """
     names = [
         "paper_table_1a.tex",
         "paper_table_1b.tex",
@@ -610,6 +615,27 @@ def task_extension_robustness():
 
 
 
+def task_report_prose():
+    """Generate the report's result-dependent sentences (update and extension) from the saved outputs"""
+    inputs = [
+        "extension_metrics.parquet", "extension_metrics_35.parquet", "extension_robustness.parquet",
+        "extension_summary.txt", "extension_robustness_summary.txt",
+        "update_summary.txt", "update_table_4.csv",
+    ]
+    return {
+        "actions": ["python ./src/report_prose.py"],
+        "file_dep": [
+            "./src/report_prose.py",
+            "./src/evaluate_extension.py",
+            "./src/extension_spec.py",
+            *[OUTPUT_DIR / n for n in inputs],
+        ],
+        "task_dep": ["extension_outputs", "extension_robustness", "update_through_2025"],
+        "targets": [OUTPUT_DIR / "report_prose.tex"],
+        "clean": True,
+    }
+
+
 def task_compile_latex_docs():
     """Compile the project report to PDF."""
     file_dep = [
@@ -665,6 +691,9 @@ def task_compile_latex_docs():
         OUTPUT_DIR / "extension_metrics_35.tex",
         OUTPUT_DIR / "extension_robustness.tex",
         OUTPUT_DIR / "extension_robustness_summary.txt",
+
+        # Sentences that depend on results, generated from the files above
+        OUTPUT_DIR / "report_prose.tex",
     ]
 
     targets = ["./reports/report.pdf"]
@@ -676,6 +705,7 @@ def task_compile_latex_docs():
             "replication_table_1a", "replication_table_1", "replication_table_3",
             "replication_table_4", "report_own_results", "ff25_warmup", "data_validation",
             "update_through_2025", "update_table_3_and_path", "extension_outputs", "extension_robustness",
+            "report_prose",
         ],
         "actions": [
             "latexmk -xelatex -interaction=nonstopmode -halt-on-error -cd ./reports/report.tex",

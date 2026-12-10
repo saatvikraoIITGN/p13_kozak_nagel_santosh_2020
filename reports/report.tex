@@ -29,6 +29,7 @@
 %%   table_4_replication.tex           src/table_4.py
 %%   update_table_4.tex, update_table_1.tex, update_summary.txt
 %%                                     src/update_through_2025.py
+%%   report_prose.tex                  src/report_prose.py (sentences that depend on results)
 %%   update_table_3{a,b}.tex, update_shrinkage_path.tex, update_fig4*.png,
 %%   *_summary.txt                     src/update_table_3_and_path.py
 %%   extension_*.tex/.png/.txt         src/extension_outputs.py,
@@ -115,8 +116,9 @@
   \renewcommand\bibsection{\section*{References}}}
 \makeatother
 \begin{document}
+\inputifexists{\PathToOutput/report_prose.tex}
 \title{Shrinking the Cross-Section:\\Replication, Update, and Extension}
-\author{Saatvik Rao \and Lena Nezamzadeh \and Jake Schulgasser}
+\author{Saatvik Rao \and Lena Nezamzadeh \and Jake Schulgasser \and Christo Ekimov}
 \date{Group P13, FINM 32800\\December 2026}
 \maketitle
 
@@ -134,9 +136,7 @@ portfolios track most posted anomalies closely but not all, the
 interaction-based results are only partly replicated, and the out-of-sample
 alpha of the shrinkage-based portfolio stays positive after 2017 but is less
 precisely estimated. Does re-estimating the shrinkage parameter every month
-help, particularly during COVID-19? In our walk-forward test it does not do so
-reliably: the pre-registered rule finds no clear improvement during COVID-19,
-and the few variants that favor re-estimation are not robust.
+help, particularly during COVID-19? In our walk-forward test, \ExtensionHeadline.
 \end{abstract}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -237,7 +237,8 @@ The paper's Table~1 uses the sample November 1973--December 2017. Its
 Table~4 estimates the SDF on data through 2004 and measures the alpha of the
 implied mean-variance efficient (MVE) portfolio, scaled to the market's
 volatility, over the withheld sample 2005--2017 against four benchmarks (the
-CAPM, the Fama--French six-factor model \citep{fama2015five}, a five-factor
+CAPM, a six-factor model (the Fama--French five-factor model
+\citep{fama2015five} augmented with momentum), a five-factor
 characteristics-sparse model and a PC-sparse model). Tolerances are in two tiers,
 both committed before any results existed. The \emph{reference} tier is tight,
 because only our code differs from the authors'. The \emph{own-build} tier is
@@ -419,7 +420,8 @@ authors do not post these portfolios, the comparison rests on our own build.
 
 \begin{exhibit}{tab:interactions}{Largest SDF factors for models with interactions: the
 paper and our own-build portfolios. PCs are ranked by $|t|$; signs of PC
-coefficients are arbitrary and are not compared.}
+coefficients are arbitrary and are not compared, and a PC index in one sample need not
+denote the same factor in another.}
 \panel{Panel A. Principal components of 1,375 anomaly interaction portfolios}{\PathToOutput/table_3a_replication.tex}
 \panel{Panel B. Principal components of 3,400 financial-ratio interaction portfolios}{\PathToOutput/table_3b_replication.tex}
 \end{exhibit}
@@ -427,13 +429,16 @@ coefficients are arbitrary and are not compared.}
 The two panels fare differently. In Panel~B, six of the paper's eleven components
 appear among our eleven largest, which meets the pre-set overlap
 requirement. In Panel~A, the overlap is smaller than required, so the panel
-misses its tolerance; PC1 and PC2 line up, but the lower-ranked components do
-not. This should not be read as a failure of the SDF. A PC index is only
-meaningful relative to the covariance matrix that defines it, and the lower-ranked
-PCs have small, nearby eigenvalues that rotate when the portfolios change even
+misses its tolerance; PC1 and PC2 carry the same index in both lists, but the lower-ranked components
+do not. This should not be read as a failure of the SDF. A PC index is only
+meaningful relative to the covariance matrix that defines it: each sample's PCs are
+eigenvectors of its own covariance matrix, so PC$k$ in one sample need not be the
+same combination of portfolios, or the same economic factor, as PC$k$ in another,
+even when the coefficients look alike. The lower-ranked
+PCs also have small, nearby eigenvalues that rotate when the portfolios change even
 slightly. Our rebuilt anomalies do not reproduce the posted ones exactly
-(Section~\ref{sec:validation}), so PC numbers beyond the first few are not
-comparable one for one. Since L2 shrinkage is rotation invariant, the
+(Section~\ref{sec:validation}), so we read the overlap of PC indices as a rough
+check and do not treat any PC as a like-for-like match. Since L2 shrinkage is rotation invariant, the
 informative test is whether the SDF performs out of sample, which
 Table~\ref{tab:alpha} reports for both interaction sets. The financial-ratio
 history we can obtain also starts in 1970, later than the paper's September 1968,
@@ -477,12 +482,7 @@ result into the paper's 2005--2017 window, the later years, and the whole
 period. The own-build alphas for 2005--2017 are larger than the paper's for the
 same benchmarks, a reminder that the own-build portfolios are not identical to
 the authors'. What matters is the comparison across windows within the same
-data. \inputifexists{\PathToOutput/update_summary.txt} In words: after 2017 the alpha stays positive against every
-benchmark but is smaller and less precisely estimated, and it is statistically
-distinguishable from zero at the usual level only against the PC-sparse
-benchmark. Pooling all years from 2005, the alpha is significant against every
-benchmark. So we find no evidence that the out-of-sample performance
-disappeared, but the post-paper window alone is too short to confirm it strongly.
+data. \UpdateSummaryText{} The post-paper window alone is short, so we read it together with the pooled result.
 
 \begin{exhibit}{tab:update_alpha}{Update of the alpha and factor results on the own-build
 50 anomaly portfolios through 2025. Panel~A: annualized alpha in percent, with standard
@@ -572,16 +572,7 @@ altering later data leaves earlier estimates unchanged.
 
 \subsection{Results}
 Table~\ref{tab:extension} gives the results and Figure~\ref{fig:kappa_path} the
-$\kappa$ that the rolling arm picks. The rolling choice stays in a narrow
-band around the fixed value; it rises somewhat during COVID-19 and afterwards
-but does not move dramatically. \inputifexists{\PathToOutput/extension_summary.txt}
-In short, during COVID-19 re-estimation does not help: rolling is lower in $R^2$ and
-no better in Sharpe ratio, and the bootstrap ranges include zero. In the calm
-pre-COVID window there is no clear improvement either. The post-COVID window
-is nominally a win for rolling under the rule, but the margin is negligible and
-the bootstrap ranges include zero, so we do not read it as evidence that
-re-estimation helps. The fixed-$\gamma$ arm gives a different verdict in at
-least one window, so the conclusion depends on which quantity is held fixed.
+$\kappa$ that the rolling arm picks. \ExtensionResultsText
 
 \begin{figure}[!htbp]
 \centering
@@ -605,25 +596,10 @@ in the appendix): a fixed-length training window of 5 or 10 years in place of th
 expanding one, quarterly or annual re-estimation in place of monthly, and only the
 anomalies whose rebuilt portfolio correlates at least 0.80 with the authors'. These
 variants were listed before any was run, and we did not try principal components.
-\inputifexists{\PathToOutput/extension_robustness_summary.txt}
-The pattern is that no single choice makes rolling shrinkage reliably better.
-Against fixed $\kappa$ the verdict flips in a few variants, in either direction
-depending on window and variant, and against fixed $\gamma$ rolling never wins.
-We also repeat the main comparison on the 35 anomalies that had been built before the
-switch to all 50 (Table~\ref{tab:app_35}). There, the rolling arm wins a different
-window than in the main run, so the conclusion depends on the portfolio set; this
-is a further reason to treat any single win as fragile.
+\ExtensionRobustnessText{} The main comparison on the 35 anomalies is in Table~\ref{tab:app_35}.
 
 \subsection{Limitations}
-These results come with several caveats. The evaluation windows are short:
-COVID-19 is two years, and one episode is a thin basis for conclusions about
-regime changes. The portfolios are our own build, which differs from the posted
-ones for some anomalies, and one anomaly (beta arbitrage) cannot be computed after
-January 2025 because CRSP's daily index ends in 2024; that portfolio contributes
-nothing in those months. We tested one family of re-estimation rules. A
-finding of ``no clear improvement'' is not a finding that re-estimation can never
-help, and the evidence does not support a claim that rolling shrinkage outperforms
-fixed shrinkage.
+These results come with several caveats. \ExtensionLimitsText{} One episode is a thin basis for conclusions about regime changes. The portfolios are our own build, which differs from the posted ones for some anomalies. We tested one family of re-estimation rules. A finding of ``no clear improvement'' is not a finding that re-estimation can never help, and a nominal win in one window is not evidence that rolling shrinkage outperforms fixed shrinkage.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusion}
@@ -655,11 +631,7 @@ more efficient basis than raw characteristics. The evidence is weaker in the
 post-paper years taken alone, and the claim that very few PCs suffice is less sharp
 on the longer sample.
 
-\paragraph{What we learn from the extension.} Re-estimating the shrinkage
-parameter every month does not reliably beat fixing it. During COVID-19 it does not
-help under the pre-registered rule, and the results depend on the design and on the
-portfolio set. A fixed $\kappa$ chosen in calm times was not visibly punished by the
-crash, but our evidence is limited to one episode and one family of rules.
+\paragraph{What we learn from the extension.} \ExtensionConclusionText
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 

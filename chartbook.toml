@@ -3,7 +3,7 @@ id = "p13"
 name = "P13 Shrinking the Cross-Section"
 description = "Replication, update through 2025, and extension (fixed vs rolling shrinkage) of Kozak, Nagel, and Santosh (2020), 'Shrinking the Cross-Section'."
 maintainer = "Saatvik Rao"
-contributors = ["Saatvik Rao", "Lena Nezamzadeh", "Jake Schulgasser", "cekimov"]
+contributors = ["Saatvik Rao", "Lena Nezamzadeh", "Jake Schulgasser", "Christo Ekimov"]
 os_compatibility = ["Windows", "Linux", "macOS"]
 build = """
 doit
